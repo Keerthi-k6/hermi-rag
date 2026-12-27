@@ -27,7 +27,7 @@ _RETAIL = re.compile(
 )
 _QUANTITY = re.compile(
     r"\b(how many|how much|total|average|avg|mean|top|highest|lowest|largest|smallest|most|least|fewest|best"
-    r"|worst|count|number of|share|percent\w*|rate|per|by|each|which|list|rank\w*|sum)\b",
+    r"|worst|count|number of|share|fraction|percent\w*|rate|per|by|each|which|list|rank\w*|sum)\b",
     re.I,
 )
 _CONCEPT = re.compile(
@@ -37,9 +37,13 @@ _CONCEPT = re.compile(
     r"|at.least.once|deliver\w*|clocks?|ordering|backpressure|retry|retries|latency|leader\w*|followers?|kafka"
     r"|distributed|nodes?|cluster\w*|features?|leakage|training|models?|precision|recall|auc|calibrat\w*"
     r"|embedding\w*|vectors?|nearest|rag|retriev\w*|chunk\w*|rerank\w*|drift\w*|monitor\w*|warehouse\w*|etl|elt"
-    r"|events?|watermark\w*|duplicat\w*|dedup\w*|index\w*|transaction\w*|lakehouse|file sizes?|files?)\b",
+    r"|events?|watermark\w*|duplicat\w*|dedup\w*|index\w*|transaction\w*|lakehouse|file sizes?|files?"
+    r"|tables?|buckets?|databases?|servers?|cach\w+|keys?|lookups?|nightly|jobs?|real.time|sync\w*|loads?"
+    r"|outage\w*|clients?|records?|data ?cent(re|er)s?|stale|scor(e|es|ing)|predict\w*|classif\w*|accura\w*"
+    r"|search\w*|semantic|data|metrics?|labels?|storage|writes|reads|queries|query|restart\w*)\b",
     re.I,
 )
+_FOLLOW_UP = re.compile(r"\band\b.{0,40}\b(what|how should|how would|why|would|should)\b", re.I)
 _SOURCE = re.compile(r'<source id="(\w+)" title="([^"]*)">(.*?)</source>', re.S)
 _QUESTION = re.compile(r"<question>(.*?)</question>", re.S)
 
@@ -58,7 +62,8 @@ class MockLLM:
 def route(question: str) -> str:
     retail = bool(_RETAIL.search(question) and _QUANTITY.search(question))
     concept = bool(_CONCEPT.search(question))
-    if retail and concept:
+    # A second clause that asks for an explanation makes a retail question hybrid.
+    if retail and (concept or _FOLLOW_UP.search(question)):
         name = "hybrid"
     elif retail:
         name = "sql"

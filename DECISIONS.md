@@ -28,3 +28,33 @@ It is small, deterministic and testable without NumPy. The corpus is a few hundr
 
 It is the default so that tests and evals need no key. Its scores say nothing about real answer quality, and every
 response and report labels it.
+
+## D5. Text is streamed only after the grounding check
+
+The first token arrives later, but text that fails the check never reaches the user.
+
+## D6. LLM providers are called with `httpx`
+
+Two endpoints did not justify two SDKs, and the calls can be tested without a key.
+
+## D7. Langfuse receives traces over OTLP
+
+Langfuse documents an OTLP endpoint, so its SDK is not needed.
+
+## D8. ECS Express Mode instead of App Runner
+
+App Runner is closed to new customers, and AWS recommends ECS Express Mode. Checked on 2026-12-28.
+
+## D9. No lockfile for Python yet
+
+`uv lock` needs package metadata from `files.pythonhosted.org`, which is blocked (D1). Run `uv lock` and commit the
+result once it is reachable. CI and the Dockerfile resolve versions at build time until then.
+
+## D10. No image build on this machine
+
+`docker build` would fetch packages from the blocked hosts by another network path. Only `docker build --check` and
+`docker compose config` were run.
+
+## D11. The mock is tuned on dev only
+
+Its keyword lists were widened once after looking at dev results. The held-out questions were not read.

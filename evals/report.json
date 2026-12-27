@@ -1,0 +1,61 @@
+{
+  "generated_at": "2026-12-27T21:43:52+00:00",
+  "environment": {
+    "python": "3.12.11",
+    "machine": "arm64"
+  },
+  "config": {
+    "chunk_size": 180,
+    "chunk_overlap": 30,
+    "embedding_model": "BAAI/bge-small-en-v1.5",
+    "reranker_model": "Xenova/ms-marco-MiniLM-L-6-v2",
+    "top_k": 5
+  },
+  "llm": null,
+  "splits": {
+    "dev": {
+      "n": 40
+    },
+    "heldout": {
+      "n": 32
+    }
+  },
+  "retrieval": {
+    "bm25": {
+      "dev": {
+        "recall_at_5": 0.7380952380952381,
+        "mrr_at_5": 0.5587301587301587,
+        "n": 21
+      },
+      "heldout": {
+        "recall_at_5": 0.9117647058823529,
+        "mrr_at_5": 0.6882352941176471,
+        "n": 17
+      }
+    }
+  },
+  "end_to_end": {},
+  "failures": {},
+  "not_measured": [
+    {
+      "metric": "end_to_end",
+      "reason": "missing dependency: langgraph"
+    },
+    {
+      "metric": "retrieval.dense",
+      "reason": "disabled or its dependencies are not installed"
+    },
+    {
+      "metric": "retrieval.hybrid",
+      "reason": "disabled or its dependencies are not installed"
+    },
+    {
+      "metric": "retrieval.hybrid_rerank",
+      "reason": "disabled or its dependencies are not installed"
+    },
+    {
+      "metric": "cost",
+      "reason": "no price data is recorded, and the mock LLM has no cost"
+    }
+  ]
+}

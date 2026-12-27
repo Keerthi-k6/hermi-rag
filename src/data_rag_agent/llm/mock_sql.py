@@ -22,9 +22,9 @@ class Metric:
 
 # First match wins, so specific phrases come before general ones.
 METRICS = (
-    Metric("return_rate", r"return rate|share of .*returned|percent\w* .*returned",
+    Metric("return_rate", r"return rate|(share|fraction|percent\w*) of .*(returned|sent back)",
            "COUNT(DISTINCT rt.return_id) * 1.0 / COUNT(DISTINCT oi.order_item_id)", "items", True),
-    Metric("average_order_value", r"average order (value|size)|\baov\b|revenue per order",
+    Metric("average_order_value", r"average order (value|size)|average value of .*order|\baov\b|revenue per order",
            f"{_REVENUE} / COUNT(DISTINCT o.order_id)", "items", True),
     Metric("average_discount", r"(average|avg|mean) discount", "AVG(oi.discount)", "items"),
     Metric("return_count", r"\breturn(s|ed)?\b", "COUNT(DISTINCT rt.return_id)", "returns"),
@@ -77,7 +77,7 @@ GROUPINGS = (
     ("o.status", r"status(es)?"),
     ("s.store_name", r"stores?"),
     ("p.product_name", r"products?"),
-    ("c.full_name", r"customers?"),
+    ("c.full_name", r"customers?|buyers?|shoppers?"),
     ("region", r"regions?"),
     ("month", r"months?|monthly"),
     ("quarter", r"quarters?|quarterly"),
@@ -105,6 +105,11 @@ def write_sql(question: str) -> str:
         return CANNOT_ANSWER
     group = _grouping(text, metric)
     where = _filters(text, metric)
+    both_channels = {"s.channel = 'online'", "s.channel = 'in_store'"}
+    if both_channels <= set(where):
+        # Naming both channels asks for a comparison, not for rows that match both.
+        group = group or "s.channel"
+        where = [condition for condition in where if condition not in both_channels]
     value = f"{metric.expression} AS {metric.name}"
     # Built from the constants above and matched keywords; question text is never inserted.
     sql = f"SELECT {f'{group} AS {_label(group)}, ' if group else ''}{value} FROM {BASES[metric.base]}"  # noqa: S608
@@ -122,7 +127,7 @@ def write_sql(question: str) -> str:
 
 def _grouping(text: str, metric: Metric) -> str | None:
     for expression, words in GROUPINGS:
-        asks = rf"\b(by|per|each|every|which|what|top|across|for each)\s+(\w+\s+){{0,2}}({words})\b"
+        asks = rf"\b(by|per|each|every|which|what|who|top|across|for each)\s+(\w+\s+){{0,2}}({words})\b"
         if not re.search(asks, text):
             continue
         if expression in ("month", "quarter", "year"):
@@ -173,7 +178,10 @@ def _limit(text: str) -> int:
     )
     if match is None:
         match = re.search(
-            r"\b(\d{1,2}|" + "|".join(_WORD_NUMBERS) + r")\s+(?:best|top|worst|highest|lowest|most)", text
+            r"\b(\d{1,2}|"
+            + "|".join(_WORD_NUMBERS)
+            + r")\s+(?:best|top|worst|highest|lowest|most|products|stores|customers|categories)",
+            text,
         )
     if match is None:
         return 1
