@@ -1,0 +1,65 @@
+"""Settings, read from the environment with the `DRA_` prefix or from `.env`."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Literal, Self
+
+from pydantic import Field, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+Provider = Literal["mock", "openai", "anthropic", "openai_compatible"]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="DRA_", env_file=".env", extra="ignore")
+
+    llm_provider: Provider = "mock"
+    llm_model: str = ""
+    llm_api_key: SecretStr = SecretStr("")
+    llm_base_url: str = ""
+    llm_timeout_s: float = Field(default=60, gt=0)
+
+    docs_dir: Path = Path("data/docs")
+    db_path: Path = Path("var/retail.duckdb")
+    report_path: Path = Path("evals/report.json")
+    static_dir: Path = Path("frontend/dist")
+    model_cache_dir: Path = Path(".cache/models")
+
+    # Empty means an in-process Qdrant, which needs no server.
+    qdrant_url: str = ""
+    qdrant_api_key: SecretStr = SecretStr("")
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_dimension: int = Field(default=384, ge=1)
+    reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
+    reranker_enabled: bool = True
+    chunk_size: int = Field(default=180, ge=20)
+    chunk_overlap: int = Field(default=30, ge=0)
+
+    sql_max_rows: int = Field(default=200, ge=1, le=10_000)
+    sql_timeout_s: float = Field(default=5, gt=0)
+    max_retries: int = Field(default=1, ge=0, le=3)
+
+    cors_origins: list[str] = ["http://localhost:5173"]
+
+    trace_path: Path = Path("var/traces.jsonl")
+    otlp_endpoint: str = ""
+    langfuse_host: str = ""
+    langfuse_project_id: str = ""
+    langfuse_secret_key: SecretStr = SecretStr("")
+
+    @model_validator(mode="after")
+    def check(self) -> Self:
+        if self.chunk_overlap >= self.chunk_size:
+            raise ValueError("DRA_CHUNK_OVERLAP must be smaller than DRA_CHUNK_SIZE")
+        if self.llm_provider in ("openai", "anthropic") and not self.llm_api_key.get_secret_value():
+            raise ValueError(f"DRA_LLM_API_KEY is required for the {self.llm_provider} provider")
+        if self.llm_provider == "openai_compatible" and not self.llm_base_url:
+            raise ValueError("DRA_LLM_BASE_URL is required for the openai_compatible provider")
+        if self.llm_provider != "mock" and not self.llm_model:
+            raise ValueError("DRA_LLM_MODEL is required for a real provider")
+        if self.langfuse_host and not (
+            self.langfuse_project_id and self.langfuse_secret_key.get_secret_value()
+        ):
+            raise ValueError("DRA_LANGFUSE_PROJECT_ID and DRA_LANGFUSE_SECRET_KEY are required for Langfuse")
+        return self

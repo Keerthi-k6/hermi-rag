@@ -1,0 +1,27 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.21.0
+    volumes:
+      - qdrant:/qdrant/storage
+
+  app:
+    build: .
+    depends_on:
+      - qdrant
+    restart: on-failure
+    # Loopback only: the API has no authentication.
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DRA_QDRANT_URL: http://qdrant:6333
+    volumes:
+      - models:/app/.cache/models
+      - data:/app/var
+
+volumes:
+  qdrant:
+  models:
+  data:

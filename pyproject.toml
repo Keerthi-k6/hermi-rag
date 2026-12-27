@@ -22,12 +22,10 @@ dependencies = [
 
 [project.optional-dependencies]
 app = [
-  "anthropic>=0.50",
   "duckdb>=1.2",
   "fastapi>=0.115",
   "fastembed>=0.6",
   "langgraph>=0.4",
-  "openai>=1.70",
   "opentelemetry-exporter-otlp-proto-http>=1.30",
   "opentelemetry-sdk>=1.30",
   "qdrant-client>=1.13",
@@ -54,6 +52,7 @@ default = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 addopts = "--strict-markers --import-mode=importlib"
 markers = ["app: needs the `app` extra (DuckDB, Qdrant, FastEmbed, LangGraph, FastAPI)"]
 
