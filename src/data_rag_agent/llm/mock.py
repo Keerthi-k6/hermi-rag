@@ -100,7 +100,8 @@ def _extract(question: str, documents: list[tuple[str, str, str]]) -> list[str]:
     scored: list[tuple[float, int, int, str]] = []
     for order, (marker, title, body) in enumerate(documents):
         title_words = content_tokens(title)
-        for line in sentences(body):
+        # The docs are hard-wrapped, so a single line break does not end a sentence.
+        for line in sentences(re.sub(r"(?<!\n)\n(?!\n)", " ", body)):
             if not line.endswith(".") or len(line) < 40:
                 continue
             words = content_tokens(line)

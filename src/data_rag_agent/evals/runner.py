@@ -16,11 +16,10 @@ from statistics import fmean
 from typing import Any
 
 import sqlglot
-from sqlglot import exp
 
 from ..agent.nodes import State, source_texts
 from ..config import Settings
-from ..models import Answer, ChatRequest, RetrievalMode, SearchFilters
+from ..models import Answer, ChatRequest, RetrievalMode, SearchFilters, SqlResult
 from ..ports import SqlExecutor
 from ..retrieval import BM25Index, ChunkingConfig, HybridRetriever, chunk_documents, load_documents
 from .golden import SPLITS, GoldenItem, load_golden
@@ -147,8 +146,16 @@ async def sql_matches(reference: str, answer: Answer, sql: SqlExecutor) -> bool:
         raise ValueError(f"the reference SQL did not run cleanly: {expected.error or 'too many rows'}")
     if answer.sql is None or answer.sql.error:
         return False
-    ordered = sqlglot.parse_one(reference, dialect="duckdb").find(exp.Order) is not None
-    return same_rows(answer.sql.rows, expected.rows, ordered)
+    # Order is part of the answer only for a ranked question, which has a LIMIT. Otherwise the reference's
+    # ORDER BY just makes its output stable.
+    ordered = sqlglot.parse_one(reference, dialect="duckdb").args.get("limit") is not None
+    return same_rows(answer.sql.rows, without_extra_ids(expected, answer.sql.columns), ordered)
+
+
+def without_extra_ids(expected: SqlResult, answered: Sequence[str]) -> list[list[Any]]:
+    """Drop key columns that the answer left out: they break ties but no question asks for them."""
+    keep = [i for i, name in enumerate(expected.columns) if not name.endswith("_id") or name in answered]
+    return [[row[i] for i in keep] for row in expected.rows] if keep else expected.rows
 
 
 def main() -> None:

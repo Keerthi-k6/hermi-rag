@@ -81,3 +81,9 @@ def test_sql_templates(question: str, parts: list[str]) -> None:
 
 def test_unknown_metric_cannot_be_answered() -> None:
     assert write_sql("What is the share price?") == CANNOT_ANSWER
+
+
+def test_hard_wrapped_sentences_are_joined() -> None:
+    text = "A quorum write waits for a majority\nof replicas before it reports success."
+    prompt = synthesis_messages("How many replicas does a quorum write wait for?", [chunk(text)], None, [])
+    assert synthesize(prompt[-1].content) == text.replace("\n", " ")[:-1] + " [D1]."

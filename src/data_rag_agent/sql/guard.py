@@ -320,6 +320,9 @@ def _describe_parse_error(error: ParseError) -> str:
     if not error.errors:
         return "The query could not be parsed"
     detail = error.errors[0]
+    # Newer sqlglot versions report their recursion limit as a parse error.
+    if "recursion depth" in str(detail.get("description")):
+        return "The query is nested too deeply"
     return f"Syntax error near line {detail.get('line')}, column {detail.get('col')}"
 
 
