@@ -1,0 +1,73 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "data-rag-agent"
+version = "0.1.0"
+description = "Hybrid RAG and multi-agent assistant over technical docs and synthetic retail SQL data"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Keerthi Sree Konkimalla", email = "keerthisree.k6@gmail.com" }]
+# Core logic needs only these. Everything else is an adapter behind `ports.py`.
+dependencies = [
+  "httpx>=0.28",
+  "opentelemetry-api>=1.30",
+  "pydantic>=2.11,<3",
+  "pydantic-settings>=2.9",
+  "pyyaml>=6.0",
+  "sqlglot>=26",
+]
+
+[project.optional-dependencies]
+app = [
+  "anthropic>=0.50",
+  "duckdb>=1.2",
+  "fastapi>=0.115",
+  "fastembed>=0.6",
+  "langgraph>=0.4",
+  "openai>=1.70",
+  "opentelemetry-exporter-otlp-proto-http>=1.30",
+  "opentelemetry-sdk>=1.30",
+  "qdrant-client>=1.13",
+  "uvicorn>=0.34",
+]
+
+[dependency-groups]
+dev = [
+  "mypy>=1.16",
+  "pytest>=8.4",
+  "pytest-asyncio>=1.0",
+  "ruff>=0.12",
+  "types-pyyaml",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/data_rag_agent"]
+
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "--strict-markers --import-mode=importlib"
+markers = ["app: needs the `app` extra (DuckDB, Qdrant, FastEmbed, LangGraph, FastAPI)"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S608"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src"]

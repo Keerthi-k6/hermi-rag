@@ -1,0 +1,14 @@
+.cache/
+.venv/
+.env
+.fresh-clone/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
+*.tsbuildinfo
+var/
+.DS_Store
