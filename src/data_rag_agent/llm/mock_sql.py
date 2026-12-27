@@ -24,7 +24,8 @@ class Metric:
 METRICS = (
     Metric("return_rate", r"return rate|(share|fraction|percent\w*) of .*(returned|sent back)",
            "COUNT(DISTINCT rt.return_id) * 1.0 / COUNT(DISTINCT oi.order_item_id)", "items", True),
-    Metric("average_order_value", r"average order (value|size)|average value of .*order|\baov\b|revenue per order",
+    Metric("average_order_value", r"average order (value|size)|average value of .*order|\baov\b"
+           r"|revenue per order",
            f"{_REVENUE} / COUNT(DISTINCT o.order_id)", "items", True),
     Metric("average_discount", r"(average|avg|mean) discount", "AVG(oi.discount)", "items"),
     Metric("return_count", r"\breturn(s|ed)?\b", "COUNT(DISTINCT rt.return_id)", "returns"),
