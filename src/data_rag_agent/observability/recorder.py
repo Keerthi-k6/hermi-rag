@@ -99,6 +99,16 @@ async def write_json(path: Path, question: str, answer: Answer) -> None:
     await asyncio.to_thread(_append, path, json.dumps(record))
 
 
+async def write_failure(path: Path, question: str, error: Exception) -> None:
+    """Record a request that produced no answer. Only the error type is kept."""
+    record = {
+        "time": datetime.now(UTC).isoformat(),
+        "question": redact(question),
+        "error": type(error).__name__,
+    }
+    await asyncio.to_thread(_append, path, json.dumps(record))
+
+
 def _append(path: Path, line: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as file:

@@ -16,8 +16,12 @@ STOPWORDS = frozenset(
 _WORD = re.compile(r"[a-z0-9]+")
 _NUMBER = re.compile(r"(?<![\w.])-?\d[\d,]*(?:\.\d+)?")
 MARKER = re.compile(r"\[([DS]\d+)\]")
-# A marker that follows the full stop still belongs to the sentence before it.
-_SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?!\[[DS]\d+\])|\n+")
+_MARKER_GROUP = re.compile(r"\[[DS]\d+(?:\s*[,;]\s*[DS]\d+)+\]")
+# A marker that follows the full stop still belongs to the sentence before it. Abbreviations do not end a
+# sentence, and a line ending in a colon belongs to the line it introduces.
+_SENTENCE_END = re.compile(
+    r"(?<=[.!?])(?<!\be\.g\.)(?<!\bi\.e\.)(?<!\bvs\.)(?<!\betc\.)\s+(?!\[[DS]\d+\])|(?<!:)\n+(?!\s*\[[DS]\d+\])"
+)
 
 
 def stem(word: str) -> str:
@@ -34,6 +38,11 @@ def content_tokens(text: str) -> set[str]:
 
 def sentences(text: str) -> list[str]:
     return [part.strip() for part in _SENTENCE_END.split(text) if part and part.strip()]
+
+
+def split_marker_groups(text: str) -> str:
+    """Rewrite [D1, S1] as [D1][S1], so that everything downstream sees one form."""
+    return _MARKER_GROUP.sub(lambda m: "".join(f"[{x}]" for x in re.findall(r"[DS]\d+", m.group())), text)
 
 
 def numbers(text: str) -> list[str]:

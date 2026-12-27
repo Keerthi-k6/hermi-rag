@@ -17,7 +17,6 @@ from typing import Any
 
 import sqlglot
 
-from ..agent.nodes import State, source_texts
 from ..config import Settings
 from ..models import Answer, ChatRequest, RetrievalMode, SearchFilters, SqlResult
 from ..ports import SqlExecutor
@@ -125,8 +124,7 @@ async def score_answers(
                 (item.id, await sql_matches(item.reference_sql, answer, sql))
             )
         if not answer.refused:
-            state: State = {"chunks": answer.chunks, "sql": answer.sql}
-            valid = citations_valid(answer, source_texts(state), item.question)
+            valid = citations_valid(answer, item.relevant_docs, bool(item.reference_sql))
             checks["citation_validity"].append((item.id, valid))
     scores: dict[str, dict[str, float | int]] = {
         name: {"value": fmean(ok for _, ok in results), "n": len(results)}

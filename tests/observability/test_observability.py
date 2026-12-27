@@ -3,11 +3,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 
 from data_rag_agent.config import Settings
 from data_rag_agent.models import Answer, Route, Usage
-from data_rag_agent.observability.otel import configure_tracing, langfuse_target
+from data_rag_agent.observability.otel import configure_tracing, langfuse_target, traces_url
 from data_rag_agent.observability.recorder import Recorder, write_json
 from data_rag_agent.observability.redact import MASK, redact
 
@@ -86,3 +86,33 @@ def test_langfuse_target_uses_its_otlp_endpoint() -> None:
 
 def test_no_exporter_without_a_destination() -> None:
     assert configure_tracing(Settings(_env_file=None)) is False
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "OPENAI_API_KEY=hunter2hunter2",
+        "aws_secret_access_key=hunter2hunter2",
+        '{"password": "hunter2 hunter2"}',
+        "Authorization: Basic aHVudGVyMmh1bnRlcjI=",
+        "redis://:hunter2@host",
+        "github_pat_hunter2hunter2",
+        "xoxb-hunter2hunter2",
+        "sk_live_hunter2hunter2",
+    ],
+)
+def test_common_secret_formats_are_masked(text: str) -> None:
+    masked = redact(text)
+    assert "hunter2" not in masked
+    assert "aHVudGVy" not in masked
+
+
+def test_configuration_errors_do_not_print_keys() -> None:
+    with pytest.raises(ValidationError) as caught:
+        Settings(_env_file=None, llm_provider="openai", llm_api_key="hunter2hunter2")
+    assert "hunter2" not in str(caught.value)
+
+
+@pytest.mark.parametrize("endpoint", ["http://c:4318", "http://c:4318/", "http://c:4318/v1/traces"])
+def test_a_bare_collector_address_gets_the_traces_path(endpoint: str) -> None:
+    assert traces_url(endpoint) == "http://c:4318/v1/traces"

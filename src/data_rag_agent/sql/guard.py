@@ -12,6 +12,7 @@ import unicodedata
 import sqlglot
 from sqlglot import exp
 from sqlglot.errors import ErrorLevel, ParseError, SqlglotError
+from sqlglot.tokenizer_core import TokenType
 
 from .schema import COLUMN_NAMES, TABLE_NAMES
 
@@ -20,6 +21,10 @@ MAX_SQL_LENGTH = 5000
 MAX_NODES = 1500
 MAX_DEPTH = 60
 MAX_TABLE_REFERENCES = 12
+# sqlglot's parse time doubles with each nested call that is spelled like a type, such as int(int(...)).
+MAX_BRACKET_DEPTH = 10
+# DuckDB does not count one huge string against its memory limit, and each concatenation can double a string.
+MAX_CONCATENATIONS = 8
 
 _DIALECT = "duckdb"
 
@@ -99,8 +104,9 @@ _OPERATORS: frozenset[type[exp.Expr]] = frozenset(
     }
 )
 
-# Functions whose output size or cost is set by an argument (repeat, lpad, range, format) are left out on
-# purpose, as are functions that build lists or read settings, files or the environment.
+# Left out on purpose: functions whose output size or cost is set by an argument (repeat, lpad, range,
+# format), replacements, which can multiply a string's length, and functions that build lists or read
+# settings, files or the environment.
 _FUNCTIONS: frozenset[type[exp.Expr]] = frozenset(
     {
         # Aggregates
@@ -173,7 +179,6 @@ _FUNCTIONS: frozenset[type[exp.Expr]] = frozenset(
         exp.Substring,
         exp.Left,
         exp.Right,
-        exp.Replace,
         exp.Reverse,
         exp.Concat,
         exp.ConcatWs,
@@ -185,7 +190,6 @@ _FUNCTIONS: frozenset[type[exp.Expr]] = frozenset(
         exp.RegexpLike,
         exp.RegexpFullMatch,
         exp.RegexpExtract,
-        exp.RegexpReplace,
         # Math
         exp.Abs,
         exp.Ceil,
@@ -261,6 +265,19 @@ _WORDS = frozenset(
     }
 )
 
+# DuckDB reads these as values even when quoted, so an alias must not make them valid column names.
+_RESERVED_NAMES = frozenset(
+    {
+        "current_catalog",
+        "current_database",
+        "current_role",
+        "current_schema",
+        "current_user",
+        "session_user",
+        "user",
+    }
+)
+
 _ASCII_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 
 
@@ -297,14 +314,27 @@ def _check_text(sql: str) -> None:
             raise SqlRejected("The query contains control or invisible characters")
 
 
+def _check_brackets(sql: str) -> None:
+    depth = 0
+    for token in sqlglot.tokenize(sql, read=_DIALECT):
+        if token.token_type in (TokenType.L_PAREN, TokenType.L_BRACKET, TokenType.L_BRACE):
+            depth += 1
+            if depth > MAX_BRACKET_DEPTH:
+                raise SqlRejected("The query is nested too deeply")
+        elif token.token_type in (TokenType.R_PAREN, TokenType.R_BRACKET, TokenType.R_BRACE):
+            depth -= 1
+
+
 def _parse(sql: str) -> exp.Query:
     try:
+        _check_brackets(sql)
         statements = [statement for statement in sqlglot.parse(sql, read=_DIALECT) if statement is not None]
     except RecursionError:
         raise SqlRejected("The query is nested too deeply") from None
     except ParseError as error:
         raise SqlRejected(_describe_parse_error(error)) from None
-    except SqlglotError:
+    except (SqlglotError, IndexError):
+        # Some statements, such as SHOW ALL, crash the parser instead of failing cleanly.
         raise SqlRejected("The query could not be parsed") from None
     if len(statements) != 1:
         raise SqlRejected("Exactly one SQL statement is required")
@@ -341,12 +371,18 @@ def _check(query: exp.Query) -> None:
 
 
 def _check_size(query: exp.Query) -> None:
-    nodes = tables = 0
+    nodes = tables = concatenations = 0
     stack: list[tuple[exp.Expr, int]] = [(query, 1)]
     while stack:
         node, depth = stack.pop()
         nodes += 1
         tables += isinstance(node, exp.Table)
+        if isinstance(node, exp.DPipe):
+            concatenations += 1
+        elif isinstance(node, (exp.Concat, exp.ConcatWs)):
+            concatenations += len(node.expressions)
+        if concatenations > MAX_CONCATENATIONS:
+            raise SqlRejected(f"The query has more than {MAX_CONCATENATIONS} string concatenations")
         if depth > MAX_DEPTH:
             raise SqlRejected("The query is nested too deeply")
         if nodes > MAX_NODES:
@@ -362,7 +398,7 @@ class _Checker:
     def __init__(self, query: exp.Query) -> None:
         aliases = {_fold(node.alias) for node in query.find_all(exp.Alias)}
         renamed = {_fold(column.name) for node in query.find_all(exp.TableAlias) for column in node.columns}
-        self._columns = COLUMN_NAMES | aliases | renamed
+        self._columns = (COLUMN_NAMES | aliases | renamed) - _RESERVED_NAMES
 
     def visit(self, node: exp.Expr, ctes: frozenset[str]) -> None:
         if type(node) not in _ALLOWED_NODES:
@@ -434,12 +470,13 @@ def _outer_limit(query: exp.Query) -> int | None:
     value = limit.expression
     if not isinstance(value, exp.Literal) or value.is_string or not value.name.isdecimal():
         raise SqlRejected("The outer LIMIT must be a whole number")
-    return int(value.name)
+    # Python refuses to convert very long digit strings. The caller caps the limit anyway.
+    return int(value.name[:18]) if len(value.name) > 18 else int(value.name)
 
 
 def _generate(query: exp.Query) -> str:
     try:
-        # Quoting every identifier stops DuckDB from reading one as a keyword such as current_user.
+        # Quoting keeps identifiers from being read as keywords. `_RESERVED_NAMES` covers the exceptions.
         return query.sql(dialect=_DIALECT, identify=True, comments=False, unsupported_level=ErrorLevel.RAISE)
     except (SqlglotError, RecursionError):
         raise SqlRejected("The query uses syntax that is not supported") from None

@@ -7,6 +7,7 @@ import { ConversationList } from "./ConversationList";
 import { EvidencePanel, type EvidenceTab } from "./EvidencePanel";
 import { ExampleQuestions } from "./ExampleQuestions";
 import { TurnView } from "./TurnView";
+import type { RetrievalMode } from "../types/api";
 
 /** Which part is visible on narrow screens. Wide screens show all three. */
 type Pane = "conversations" | "thread" | "evidence";
@@ -17,7 +18,12 @@ const PANES: { id: Pane; label: string }[] = [
   { id: "evidence", label: "Evidence" },
 ];
 
-export function ChatPage({ chat }: { chat: ReturnType<typeof useChat> }) {
+interface ChatPageProps {
+  chat: ReturnType<typeof useChat>;
+  modes?: readonly RetrievalMode[] | undefined;
+}
+
+export function ChatPage({ chat, modes }: ChatPageProps) {
   const { state } = chat;
   const [draft, setDraft] = useState<Draft>({ question: "", mode: "hybrid", tags: "" });
   const [pane, setPane] = useState<Pane>("thread");
@@ -107,6 +113,7 @@ export function ChatPage({ chat }: { chat: ReturnType<typeof useChat> }) {
         </div>
         <Composer
           draft={draft}
+          modes={modes}
           streaming={streamingTurn !== undefined}
           inputRef={inputRef}
           onChange={setDraft}

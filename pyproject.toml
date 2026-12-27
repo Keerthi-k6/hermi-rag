@@ -17,15 +17,15 @@ dependencies = [
   "pydantic>=2.11,<3",
   "pydantic-settings>=2.9",
   "pyyaml>=6.0",
-  "sqlglot>=26",
+  "sqlglot>=30.41,<31",
 ]
 
 [project.optional-dependencies]
 app = [
   "duckdb>=1.2",
-  "fastapi>=0.115",
+  "fastapi>=0.132",
   "fastembed>=0.6",
-  "langgraph>=0.4",
+  "langgraph>=0.5",
   "opentelemetry-exporter-otlp-proto-http>=1.30",
   "opentelemetry-sdk>=1.30",
   "qdrant-client>=1.13",

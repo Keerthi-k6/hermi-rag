@@ -10,6 +10,9 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException  # type: ignore[import-not-found,unused-ignore]
 from fastapi.middleware.cors import CORSMiddleware  # type: ignore[import-not-found,unused-ignore]
+from fastapi.middleware.trustedhost import (  # type: ignore[import-not-found,unused-ignore]
+    TrustedHostMiddleware,
+)
 from fastapi.responses import StreamingResponse  # type: ignore[import-not-found,unused-ignore]
 from fastapi.staticfiles import StaticFiles  # type: ignore[import-not-found,unused-ignore]
 
@@ -17,7 +20,8 @@ from ..bootstrap import Components, build_components
 from ..config import Settings
 from ..models import Answer, ChatRequest
 from ..observability.otel import configure_tracing
-from ..observability.recorder import Emit, discard, write_json
+from ..observability.recorder import Emit, discard, write_failure, write_json
+from .limits import Limits
 from .sse import stream
 
 logger = logging.getLogger(__name__)
@@ -33,25 +37,37 @@ def create_app(settings: Settings | None = None, build: Build = build_components
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         configure_tracing(settings)
         ready["components"] = await build(settings)
-        yield
-        ready.clear()
+        try:
+            yield
+        finally:
+            await ready.pop("components").aclose()
 
-    app = FastAPI(title="Data RAG Agent", lifespan=lifespan)
+    # The API docs page loads scripts from a CDN, which the content security policy blocks.
+    app = FastAPI(title="Data RAG Agent", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type"],
     )
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
+    app.add_middleware(Limits)
 
     async def answer(request: ChatRequest, emit: Emit = discard) -> Answer:
-        result = await ready["components"].agent.run(request, emit)
         try:
-            await write_json(settings.trace_path, request.question, result)
-        except OSError as exc:
-            # The answer is already good; losing its local trace must not turn it into an error.
-            logger.error("could not write the trace file: %s", type(exc).__name__)
+            result = await ready["components"].agent.run(request, emit)
+        except Exception as exc:
+            await save_trace(write_failure(settings.trace_path, request.question, exc))
+            raise
+        await save_trace(write_json(settings.trace_path, request.question, result))
         return result
+
+    async def save_trace(write: Awaitable[None]) -> None:
+        try:
+            await write
+        except OSError as exc:
+            # Losing the local trace must not change the outcome of the request.
+            logger.error("could not write the trace file: %s", type(exc).__name__)
 
     def check_mode(request: ChatRequest) -> None:
         if request.mode not in ready["components"].modes:

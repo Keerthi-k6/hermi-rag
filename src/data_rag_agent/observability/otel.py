@@ -9,7 +9,7 @@ def configure_tracing(settings: Settings) -> bool:
     """Install an exporter for each configured destination. Returns False when there are none."""
     targets: list[tuple[str, dict[str, str]]] = []
     if settings.otlp_endpoint:
-        targets.append((settings.otlp_endpoint, {}))
+        targets.append((traces_url(settings.otlp_endpoint), {}))
     if settings.langfuse_host:
         targets.append(langfuse_target(settings))
     if not targets:
@@ -30,6 +30,12 @@ def configure_tracing(settings: Settings) -> bool:
         provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint, headers=headers)))
     trace.set_tracer_provider(provider)
     return True
+
+
+def traces_url(endpoint: str) -> str:
+    """The exporter posts to exactly the URL it is given, so a bare collector address needs the path."""
+    base = endpoint.rstrip("/")
+    return base if base.endswith("/v1/traces") else f"{base}/v1/traces"
 
 
 def langfuse_target(settings: Settings) -> tuple[str, dict[str, str]]:

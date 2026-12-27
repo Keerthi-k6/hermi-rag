@@ -38,7 +38,7 @@ def make_client(tmp_path: Path, scripted_llm: Any, fixed_retriever: Any, scripte
             report_path=tmp_path / "report.json",
             static_dir=tmp_path / "none",
         )
-        return TestClient(create_app(settings, build))
+        return TestClient(create_app(settings, build), base_url="http://localhost")
 
     return make
 
@@ -108,3 +108,30 @@ def test_evals_is_404_until_a_report_exists(make_client: Any, tmp_path: Path) ->
 def test_health_names_the_provider(make_client: Any) -> None:
     with make_client() as client:
         assert client.get("/api/health").json()["is_mock"] is True
+
+
+def test_unknown_hosts_are_rejected(make_client: Any) -> None:
+    with make_client(**DOCS) as client:
+        response = client.post("/api/chat", json={"question": "x"}, headers={"Host": "evil.example"})
+    assert response.status_code == 400
+
+
+def test_large_and_unsized_bodies_are_rejected(make_client: Any) -> None:
+    with make_client() as client:
+        assert client.post("/api/chat", content=b"x" * 70_000).status_code == 413
+        assert client.post("/api/chat", content=iter([b"{}"])).status_code == 413
+        long_tag = {"question": "x", "filters": {"tags": ["x" * 101]}}
+        assert client.post("/api/chat", json=long_tag).status_code == 422
+
+
+def test_responses_carry_security_headers(make_client: Any) -> None:
+    with make_client() as client:
+        headers = client.get("/api/health").headers
+    assert headers["x-content-type-options"] == "nosniff"
+    assert "frame-ancestors 'none'" in headers["content-security-policy"]
+
+
+def test_failed_requests_leave_a_trace(make_client: Any, tmp_path: Path) -> None:
+    with make_client(route=[]) as client:
+        client.post("/api/chat/stream", json={"question": "Raft?"})
+    assert json.loads((tmp_path / "traces.jsonl").read_text())["error"] == "IndexError"

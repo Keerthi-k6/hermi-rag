@@ -9,6 +9,12 @@ services:
     depends_on:
       - qdrant
     restart: on-failure
+    mem_limit: 3g
+    pids_limit: 256
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Lets the container reach Ollama on the host. Docker Desktop adds this by itself; Linux does not.
+    extra_hosts: ["host.docker.internal:host-gateway"]
     # Loopback only: the API has no authentication.
     ports:
       - "127.0.0.1:8000:8000"

@@ -7,7 +7,6 @@ from collections import Counter
 from collections.abc import Collection, Sequence
 from typing import Any
 
-from ..agent.guardrails import grounding_problems
 from ..models import Answer
 
 
@@ -43,13 +42,20 @@ def _cell(value: Any) -> str:
     if isinstance(value, bool) or value is None:
         return str(value)
     try:
-        # Two decimals: engines and equivalent formulas differ in the last bits of a float.
-        return f"{float(value):.2f}"
+        # Formulas that are equivalent can differ in the last bits. Rates need more decimals than amounts.
+        number = float(value)
+        return f"{number:.2f}" if abs(number) >= 1 else f"{number:.4f}"
     except (TypeError, ValueError):
         return str(value).removesuffix(" 00:00:00").removesuffix("T00:00:00")
 
 
-def citations_valid(answer: Answer, sources: dict[str, str], question: str) -> bool:
-    """Re-check an answer's citations against its sources."""
-    listed = {c.marker for c in answer.citations}
-    return listed <= set(sources) and not grounding_problems(answer.text, sources, question)
+def citations_valid(answer: Answer, relevant_docs: Collection[str], needs_sql: bool) -> bool:
+    """Compare an answer's citations with the human-written labels, not with the guardrail that passed it.
+
+    The answer must cite a labelled document if there are any, and the SQL result if the question needs one.
+    """
+    cited_docs = {c.doc_id for c in answer.citations if c.kind == "document"}
+    cites_sql = any(c.kind == "sql" for c in answer.citations)
+    if not answer.citations:
+        return False
+    return (not relevant_docs or bool(cited_docs & set(relevant_docs))) and (not needs_sql or cites_sql)

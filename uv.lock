@@ -315,10 +315,10 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "duckdb", marker = "extra == 'app'", specifier = ">=1.2" },
-    { name = "fastapi", marker = "extra == 'app'", specifier = ">=0.115" },
+    { name = "fastapi", marker = "extra == 'app'", specifier = ">=0.132" },
     { name = "fastembed", marker = "extra == 'app'", specifier = ">=0.6" },
     { name = "httpx", specifier = ">=0.28" },
-    { name = "langgraph", marker = "extra == 'app'", specifier = ">=0.4" },
+    { name = "langgraph", marker = "extra == 'app'", specifier = ">=0.5" },
     { name = "opentelemetry-api", specifier = ">=1.30" },
     { name = "opentelemetry-exporter-otlp-proto-http", marker = "extra == 'app'", specifier = ">=1.30" },
     { name = "opentelemetry-sdk", marker = "extra == 'app'", specifier = ">=1.30" },
@@ -326,7 +326,7 @@ requires-dist = [
     { name = "pydantic-settings", specifier = ">=2.9" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "qdrant-client", marker = "extra == 'app'", specifier = ">=1.13" },
-    { name = "sqlglot", specifier = ">=26" },
+    { name = "sqlglot", specifier = ">=30.41,<31" },
     { name = "uvicorn", marker = "extra == 'app'", specifier = ">=0.34" },
 ]
 provides-extras = ["app"]

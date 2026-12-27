@@ -3,15 +3,20 @@ unexport UV_INDEX_URL
 unexport UV_DEFAULT_INDEX
 unexport UV_EXTRA_INDEX_URL
 unexport PIP_INDEX_URL
+unexport PIP_EXTRA_INDEX_URL
 export UV_CACHE_DIR ?= $(CURDIR)/.cache/uv
 export npm_config_cache ?= $(CURDIR)/.cache/npm
 export npm_config_registry = https://registry.npmjs.org/
 
-.PHONY: install dev-api dev-web test lint typecheck evals web up down check
+.PHONY: install lock dev-api dev-web test lint typecheck evals web up down check
 
 install:
 	uv sync --extra app
 	cd frontend && npm ci
+
+# Use this instead of `uv lock`, which would follow machine-wide index settings into the lockfile.
+lock:
+	uv lock
 
 dev-api:
 	uv run --extra app uvicorn --factory data_rag_agent.api.app:create_app --reload --port 8000

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import pytest
 import sqlglot
 from sqlglot import exp
@@ -358,3 +360,25 @@ def test_string_literals_survive() -> None:
 def test_max_rows_must_be_positive() -> None:
     with pytest.raises(ValueError, match="positive"):
         validate("SELECT 1", max_rows=0)
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT " + "decimal(" * 20 + "1" + ")" * 20,
+        "SHOW ALL",
+        "SELECT REPLACE('aa', 'a', 'aaaa')",
+        "SELECT REGEXP_REPLACE('aa', 'a', 'aaaa', 'g')",
+        "SELECT " + " || ".join(["status"] * 10) + " FROM orders",
+        'SELECT (SELECT 1 AS "session_user") AS a, "session_user"',
+    ],
+)
+def test_resource_and_metadata_attacks_are_rejected_quickly(sql: str) -> None:
+    started = time.perf_counter()
+    with pytest.raises(SqlRejected):
+        validate(sql)
+    assert time.perf_counter() - started < 1
+
+
+def test_an_absurdly_long_limit_is_capped() -> None:
+    assert validate("SELECT status FROM orders LIMIT " + "9" * 4900, max_rows=5).endswith("LIMIT 5")

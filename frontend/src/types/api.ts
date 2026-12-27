@@ -86,6 +86,7 @@ export interface Health {
   status: string;
   llm_provider: string;
   is_mock: boolean;
+  modes: RetrievalMode[];
 }
 
 export type ChatEvent =

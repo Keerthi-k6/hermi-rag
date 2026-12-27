@@ -11,6 +11,7 @@ from ..ports import Message
 INSUFFICIENT = "INSUFFICIENT_EVIDENCE"
 CANNOT_ANSWER = "CANNOT_ANSWER"
 MAX_SQL_ROWS_IN_PROMPT = 30
+MAX_SQL_CHARS_IN_PROMPT = 20_000
 
 ROUTER = """Choose how to answer a question. Reply with JSON only: {"route": "...", "reason": "..."}.
 - docs: concepts in data engineering, distributed systems or machine learning
@@ -51,6 +52,8 @@ def sql_messages(question: str, schema: str, failed_sql: str, error: str) -> lis
 def render_sql(result: SqlResult) -> str:
     rows = [" | ".join("" if v is None else str(v) for v in row) for row in result.rows]
     shown = rows[:MAX_SQL_ROWS_IN_PROMPT]
+    while len(shown) > 1 and sum(map(len, shown)) > MAX_SQL_CHARS_IN_PROMPT:
+        shown.pop()
     if len(rows) > len(shown) or result.truncated:
         shown.append("(more rows not shown)")
     return "\n".join([" | ".join(result.columns), *shown])
@@ -66,5 +69,5 @@ def synthesis_messages(
     if sql is not None:
         parts.append(f'<source id="S1" title="SQL result">{escape(render_sql(sql))}</source>')
     if problems:
-        parts.append("Your last answer was rejected: " + "; ".join(problems))
+        parts.append("Your last answer was rejected: " + escape("; ".join(problems)))
     return [Message(role="system", content=SYNTHESIZE), Message(role="user", content="\n".join(parts))]

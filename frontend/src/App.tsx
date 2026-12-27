@@ -39,7 +39,7 @@ export function App() {
           {OFFLINE_MESSAGE}
         </Notice>
       )}
-      {page === "chat" ? <ChatPage chat={chat} /> : <EvalsPage />}
+      {page === "chat" ? <ChatPage chat={chat} modes={health?.modes} /> : <EvalsPage />}
     </div>
   );
 }

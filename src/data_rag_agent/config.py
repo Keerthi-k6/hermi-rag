@@ -12,7 +12,10 @@ Provider = Literal["mock", "openai", "anthropic", "openai_compatible"]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="DRA_", env_file=".env", extra="ignore")
+    # Validation errors would otherwise print the raw input, including keys.
+    model_config = SettingsConfigDict(
+        env_prefix="DRA_", env_file=".env", extra="ignore", hide_input_in_errors=True
+    )
 
     llm_provider: Provider = "mock"
     llm_model: str = ""
@@ -41,6 +44,8 @@ class Settings(BaseSettings):
     max_retries: int = Field(default=1, ge=0, le=3)
 
     cors_origins: list[str] = ["http://localhost:5173"]
+    # Checked against the Host header, which stops DNS rebinding. Add your domain when deploying.
+    allowed_hosts: list[str] = ["localhost", "127.0.0.1"]
 
     trace_path: Path = Path("var/traces.jsonl")
     otlp_endpoint: str = ""

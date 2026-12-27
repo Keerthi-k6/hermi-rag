@@ -10,7 +10,7 @@ from typing import TypedDict
 from ..models import Answer, ChatRequest, Citation, RetrievedChunk, Route, SqlResult
 from ..observability.recorder import Recorder
 from ..ports import LLM, Message, Retriever, SqlExecutor
-from ..text import MARKER
+from ..text import MARKER, split_marker_groups
 from .guardrails import grounding_problems, screen_question
 from .prompts import CANNOT_ANSWER, INSUFFICIENT, render_sql, route_messages, sql_messages, synthesis_messages
 
@@ -22,7 +22,7 @@ REFUSAL_TEXT = {
     "no_evidence": "I couldn't find enough evidence in the docs or the retail data to answer that.",
     "ungrounded": "I drafted an answer but couldn't verify it against the sources, so I'm not showing it.",
 }
-_FENCE = re.compile(r"^```\w*\s*|\s*```$")
+_FENCE = re.compile(r"^```\w*|```$")
 _JSON = re.compile(r"\{.*\}", re.DOTALL)
 
 
@@ -117,7 +117,7 @@ class Nodes:
             return {"draft": "", "refusal": "no_evidence"}
         async with run.recorder.step("synthesize") as step:
             messages = synthesis_messages(run.request.question, chunks, sql, state.get("problems", []))
-            draft = await self._ask(run, "synthesize", messages)
+            draft = split_marker_groups(await self._ask(run, "synthesize", messages))
             step.attributes = {"sources": len(chunks) + (sql is not None), "attempt": state["retries"] + 1}
         return {"draft": draft, "refusal": "no_evidence" if INSUFFICIENT in draft else ""}
 

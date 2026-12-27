@@ -9,11 +9,10 @@ FROM python:3.12-slim
 COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
 WORKDIR /app
 ENV UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never PATH="/app/.venv/bin:$PATH"
-# The glob keeps the build working before uv.lock exists; see DECISIONS.md, D1.
-COPY pyproject.toml README.md uv.lock* ./
-RUN uv sync --extra app --no-dev --no-install-project --no-cache
+COPY pyproject.toml README.md uv.lock ./
+RUN uv sync --locked --extra app --no-dev --no-install-project --no-cache
 COPY src/ src/
-RUN uv sync --extra app --no-dev --no-editable --no-cache
+RUN uv sync --locked --extra app --no-dev --no-editable --no-cache
 COPY data/docs/ data/docs/
 COPY evals/ evals/
 COPY --from=web /web/dist frontend/dist

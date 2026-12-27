@@ -1,6 +1,7 @@
 // Turns untrusted JSON into the types the UI relies on. Missing optional fields get neutral defaults,
 // malformed list items are dropped, and a payload without its essential field returns null.
 import {
+  RETRIEVAL_MODES,
   ROUTES,
   type Answer,
   type ChatEvent,
@@ -132,10 +133,14 @@ export function parseAnswer(value: unknown): Answer | null {
 export function parseHealth(value: unknown): Health | null {
   if (!isObject(value) || typeof value.status !== "string") return null;
   const provider = text(value.llm_provider);
+  const enabled = strings(isObject(value.components) ? value.components.modes : undefined);
+  const modes = RETRIEVAL_MODES.filter((mode) => enabled.includes(mode));
   return {
     status: value.status,
     llm_provider: provider,
     is_mock: value.is_mock === true || provider === "mock",
+    // A server that does not list its modes gets the full choice.
+    modes: modes.length > 0 ? modes : [...RETRIEVAL_MODES],
   };
 }
 

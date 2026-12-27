@@ -26,6 +26,8 @@ logger = logging.getLogger(__name__)
 
 # One aggregated string can be as large as many rows, so cells are capped as well.
 MAX_CELL_CHARS = 2000
+MAX_COLUMNS = 50
+MAX_RESULT_CHARS = 200_000
 _INTERRUPT_INTERVAL_SECONDS = 0.05
 
 
@@ -73,7 +75,8 @@ class DuckDBExecutor:
         """Validate and run a query. Rejections and failures are reported in `SqlResult.error`."""
         try:
             # One extra row shows whether the result was cut.
-            safe_sql = validate(sql, max_rows=self._max_rows + 1)
+            # In a thread: parsing is slow for some inputs and must not stall other requests.
+            safe_sql = await asyncio.to_thread(validate, sql, max_rows=self._max_rows + 1)
         except SqlRejected as error:
             return SqlResult(sql=sql[:MAX_SQL_LENGTH], error=f"Query rejected: {error}")
         return await asyncio.to_thread(self._run, safe_sql)
@@ -88,17 +91,20 @@ class DuckDBExecutor:
             with self._cursor() as cursor, _time_limit(cursor, self._timeout_seconds, timed_out):
                 cursor.execute(sql)
                 columns = [str(column[0]) for column in cursor.description]
+                if len(columns) > MAX_COLUMNS:
+                    return SqlResult(sql=sql, error=f"The result has more than {MAX_COLUMNS} columns")
                 fetched = cursor.fetchmany(self._max_rows + 1)
         except Exception as error:
             message = "Query timed out" if timed_out.is_set() else self._describe(error)
             return SqlResult(sql=sql, elapsed_ms=_elapsed_ms(started), error=message)
-        rows = fetched[: self._max_rows]
+        cut = any(_is_cut(value) for row in fetched for value in row)
+        rows = _within_size([[_json_safe(value) for value in row] for row in fetched[: self._max_rows]])
         return SqlResult(
             sql=sql,
             columns=columns,
-            rows=[[_json_safe(value) for value in row] for row in rows],
+            rows=rows,
             row_count=len(rows),
-            truncated=len(fetched) > len(rows) or any(_is_cut(value) for row in rows for value in row),
+            truncated=len(fetched) > len(rows) or cut,
             elapsed_ms=_elapsed_ms(started),
         )
 
@@ -113,8 +119,9 @@ class DuckDBExecutor:
             cursor.close()
 
     def _describe(self, error: Exception) -> str:
-        """Explain errors caused by the query text. Others may contain file paths, so they are only logged."""
-        logger.warning("SQL query failed", exc_info=error)
+        """Explain errors caused by the query text. Others may contain file paths, so they are hidden."""
+        # Type only: the full message can hold query text and cell values.
+        logger.warning("SQL query failed: %s", type(error).__name__)
         if isinstance(error, self._duckdb.OutOfMemoryException):
             return "Query exceeded the memory limit"
         if isinstance(error, (self._duckdb.BinderException, self._duckdb.ConversionException)):
@@ -147,6 +154,16 @@ def _time_limit(cursor: Any, seconds: float, timed_out: threading.Event) -> Iter
 
 def _elapsed_ms(started: float) -> float:
     return round((time.perf_counter() - started) * 1000, 3)
+
+
+def _within_size(rows: list[list[object]]) -> list[list[object]]:
+    """Keep whole rows until the result reaches its size limit."""
+    size = 0
+    for count, row in enumerate(rows):
+        size += sum(len(str(value)) for value in row)
+        if size > MAX_RESULT_CHARS:
+            return rows[:count]
+    return rows
 
 
 def _is_cut(value: object) -> bool:

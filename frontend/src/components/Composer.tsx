@@ -12,6 +12,7 @@ export interface Draft {
 
 interface ComposerProps {
   draft: Draft;
+  modes?: readonly RetrievalMode[] | undefined;
   streaming: boolean;
   inputRef?: RefObject<HTMLTextAreaElement>;
   onChange: (draft: Draft) => void;
@@ -19,7 +20,7 @@ interface ComposerProps {
   onStop: () => void;
 }
 
-export function Composer({ draft, streaming, inputRef, onChange, onAsk, onStop }: ComposerProps) {
+export function Composer({ draft, modes = RETRIEVAL_MODES, streaming, inputRef, onChange, onAsk, onStop }: ComposerProps) {
   const id = useId();
   const remaining = MAX_QUESTION_LENGTH - draft.question.length;
 
@@ -65,7 +66,7 @@ export function Composer({ draft, streaming, inputRef, onChange, onAsk, onStop }
               if (mode) onChange({ ...draft, mode });
             }}
           >
-            {RETRIEVAL_MODES.map((mode) => (
+            {modes.map((mode) => (
               <option key={mode} value={mode}>
                 {MODE_LABELS[mode]}
               </option>

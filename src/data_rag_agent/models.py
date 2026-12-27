@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+ShortText = Annotated[str, StringConstraints(max_length=100)]
 
 
 class Route(StrEnum):
@@ -56,8 +58,8 @@ class RetrievedChunk(BaseModel):
 class SearchFilters(BaseModel):
     """A chunk matches when it satisfies every non-empty field; within a field any value matches."""
 
-    tags: list[str] = Field(default_factory=list, max_length=20)
-    doc_ids: list[str] = Field(default_factory=list, max_length=50)
+    tags: list[ShortText] = Field(default_factory=list, max_length=20)
+    doc_ids: list[ShortText] = Field(default_factory=list, max_length=50)
 
 
 class SqlResult(BaseModel):

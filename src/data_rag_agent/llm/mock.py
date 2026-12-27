@@ -18,7 +18,7 @@ from .mock_sql import write_sql
 
 MAX_SENTENCES = 3
 MIN_MATCH = 0.34
-MAX_SQL_ROWS = 5
+MAX_SQL_ROWS = 12
 
 _RETAIL = re.compile(
     r"\b(orders?|revenue|sales|sold|sell|customers?|shoppers?|products?|stores?|returns?|returned|discounts?"

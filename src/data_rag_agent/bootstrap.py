@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 from dataclasses import dataclass
 
 from .agent.graph import Agent
@@ -33,6 +34,14 @@ class Components:
     retriever: HybridRetriever
     sql: SqlExecutor
     modes: list[RetrievalMode]
+
+    async def aclose(self) -> None:
+        """Close whichever components hold connections."""
+        for component in (self.llm, self.sql):
+            close = getattr(component, "aclose", None) or getattr(component, "close", None)
+            result = close() if close else None
+            if inspect.isawaitable(result):
+                await result
 
 
 async def build_components(settings: Settings) -> Components:

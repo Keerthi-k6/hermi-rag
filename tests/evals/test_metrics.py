@@ -36,6 +36,8 @@ def test_percentile_is_a_measured_value() -> None:
         ([["a", 1]], [["a", 1], ["a", 1]], False, False),
         ([["a", 1.0]], [["a", 1.02]], False, False),
         ([[None]], [[0]], False, False),
+        ([[0.0569]], [[0.0630]], False, False),
+        ([[0.06301]], [[0.06303]], False, True),
     ],
 )
 def test_same_rows(
@@ -44,11 +46,17 @@ def test_same_rows(
     assert same_rows(actual, expected, ordered) is same
 
 
-def test_citation_must_point_at_a_real_source() -> None:
-    citation = Citation(marker="D1", kind="document", title="t", snippet="s")
-    answer = Answer(text="Raft elects a leader [D1].", route=Route.DOCS, citations=[citation])
-    assert citations_valid(answer, {"D1": "Raft elects a leader"}, "q")
-    assert not citations_valid(answer, {}, "q")
+def test_citations_are_judged_against_the_labels() -> None:
+    def answer(*citations: Citation) -> Answer:
+        return Answer(text="t", route=Route.HYBRID, citations=list(citations))
+
+    doc = Citation(marker="D1", kind="document", title="t", snippet="s", doc_id="raft")
+    sql = Citation(marker="S1", kind="sql", title="t", snippet="s")
+    assert citations_valid(answer(doc), ["raft"], needs_sql=False)
+    assert not citations_valid(answer(doc), ["kafka"], needs_sql=False)
+    assert not citations_valid(answer(doc), ["raft"], needs_sql=True)
+    assert citations_valid(answer(doc, sql), ["raft"], needs_sql=True)
+    assert not citations_valid(answer(), [], needs_sql=False)
 
 
 def test_report_labels_the_mock_and_lists_missing_metrics() -> None:

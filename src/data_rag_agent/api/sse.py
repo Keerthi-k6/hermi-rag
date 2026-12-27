@@ -8,6 +8,7 @@ import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Any
 
+from ..llm.http import LLMError
 from ..observability.recorder import Emit
 
 logger = logging.getLogger(__name__)
@@ -33,8 +34,9 @@ async def stream(
         try:
             await run(emit)
         except Exception as exc:
-            # Type only: provider and database messages can contain sensitive text.
-            logger.error("chat run failed: %s", type(exc).__name__)
+            # Type only, because messages can hold sensitive text. LLMError messages are written to be safe.
+            detail = str(exc) if isinstance(exc, LLMError) else type(exc).__name__
+            logger.error("chat run failed: %s", detail)
             await emit("error", {"message": ERROR_MESSAGE})
         finally:
             queue.put_nowait(None)

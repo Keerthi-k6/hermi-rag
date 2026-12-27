@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T21:53:21+00:00",
+  "generated_at": "2026-12-27T22:00:30+00:00",
   "environment": {
     "python": "3.12.11",
     "machine": "arm64"
@@ -85,7 +85,7 @@
         "n": 14
       },
       "citation_validity": {
-        "value": 1.0,
+        "value": 0.9090909090909091,
         "n": 11
       },
       "refusal_accuracy": {
@@ -97,11 +97,11 @@
         "n": 30
       },
       "latency_p50_ms": {
-        "value": 9.124,
+        "value": 7.902,
         "n": 40
       },
       "latency_p95_ms": {
-        "value": 23.116,
+        "value": 22.13,
         "n": 40
       }
     },
@@ -115,7 +115,7 @@
         "n": 12
       },
       "citation_validity": {
-        "value": 1.0,
+        "value": 0.875,
         "n": 8
       },
       "refusal_accuracy": {
@@ -127,11 +127,11 @@
         "n": 24
       },
       "latency_p50_ms": {
-        "value": 10.243,
+        "value": 8.045,
         "n": 32
       },
       "latency_p95_ms": {
-        "value": 17.663,
+        "value": 16.098,
         "n": 32
       }
     }
@@ -185,6 +185,10 @@
       {
         "metric": "sql_result_accuracy",
         "id": "dev-hybrid-03"
+      },
+      {
+        "metric": "citation_validity",
+        "id": "dev-hybrid-01"
       },
       {
         "metric": "refusal_accuracy",
@@ -435,6 +439,10 @@
       {
         "metric": "sql_result_accuracy",
         "id": "heldout-hybrid-05"
+      },
+      {
+        "metric": "citation_validity",
+        "id": "heldout-docs-01"
       },
       {
         "metric": "refusal_accuracy",
