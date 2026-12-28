@@ -10,10 +10,12 @@ from typing import Any
 
 from ..llm.http import LLMError
 from ..observability.recorder import Emit
+from .admission import Overloaded
 
 logger = logging.getLogger(__name__)
 HEARTBEAT_S = 15.0
 ERROR_MESSAGE = "The request failed. Check the server log."
+BUSY_MESSAGE = "The server is busy. Try again shortly."
 
 
 def format_event(event: str, data: dict[str, Any]) -> str:
@@ -37,7 +39,8 @@ async def stream(
             # Type only, because messages can hold sensitive text. LLMError messages are written to be safe.
             detail = str(exc) if isinstance(exc, LLMError) else type(exc).__name__
             logger.error("chat run failed: %s", detail)
-            await emit("error", {"message": ERROR_MESSAGE})
+            busy = isinstance(exc, Overloaded)
+            await emit("error", {"message": BUSY_MESSAGE if busy else ERROR_MESSAGE})
         finally:
             queue.put_nowait(None)
 

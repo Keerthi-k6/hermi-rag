@@ -11,7 +11,7 @@ from ..models import Answer, ChatRequest, Citation, RetrievedChunk, Route, SqlRe
 from ..observability.recorder import Recorder
 from ..ports import LLM, Message, Retriever, SqlExecutor
 from ..text import MARKER, split_marker_groups
-from .guardrails import grounding_problems, screen_question
+from .guardrails import grounding_problems, keep_supported, screen_question
 from .prompts import CANNOT_ANSWER, INSUFFICIENT, render_sql, route_messages, sql_messages, synthesis_messages
 
 SNIPPET_CHARS = 400
@@ -119,7 +119,7 @@ class Nodes:
             messages = synthesis_messages(run.request.question, chunks, sql, state.get("problems", []))
             draft = split_marker_groups(await self._ask(run, "synthesize", messages))
             step.attributes = {"sources": len(chunks) + (sql is not None), "attempt": state["retries"] + 1}
-        return {"draft": draft, "refusal": "no_evidence" if INSUFFICIENT in draft else ""}
+        return {"draft": draft, "refusal": "no_evidence" if INSUFFICIENT in draft.upper() else ""}
 
     async def guard(self, state: State) -> State:
         run = state["run"]
@@ -131,6 +131,10 @@ class Nodes:
             if state["retries"] < self._max_retries:
                 step.status = "retry"
                 return {"problems": problems, "retries": state["retries"] + 1}
+            kept = keep_supported(state["draft"], source_texts(state), run.request.question)
+            if kept and covers_route(kept, state["route"]):
+                step.attributes["dropped_unsupported_sentences"] = True
+                return {"problems": [], "draft": kept}
             step.status = "error"
             return {"problems": problems, "refusal": "ungrounded"}
 
@@ -161,6 +165,12 @@ class Nodes:
         )
         await recorder.emit("final", answer.model_dump(mode="json"))
         return {"answer": answer}
+
+
+def covers_route(text: str, route: Route) -> bool:
+    """A hybrid answer must still cite both a document and the SQL result."""
+    kinds = {marker[0] for marker in MARKER.findall(text)}
+    return kinds == {"D", "S"} if route is Route.HYBRID else bool(kinds)
 
 
 def next_after_route(state: State) -> list[str]:

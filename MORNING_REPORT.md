@@ -1,5 +1,7 @@
 # Morning report
 
+> Written before the scaling pass. For current numbers see the README, `evals/reports/real.md` and `load/results/`.
+
 The app works end to end with the mock LLM, both directly and in Docker. Real LLM providers and the AWS steps are
 untested, and the mock's answers are weak.
 

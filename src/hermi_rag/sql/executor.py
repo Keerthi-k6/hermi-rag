@@ -72,14 +72,17 @@ class DuckDBExecutor:
         return SCHEMA_PROMPT
 
     async def execute(self, sql: str) -> SqlResult:
+        # In a thread: parsing is slow for some inputs and must not stall other requests.
+        return await asyncio.to_thread(self.execute_sync, sql)
+
+    def execute_sync(self, sql: str) -> SqlResult:
         """Validate and run a query. Rejections and failures are reported in `SqlResult.error`."""
         try:
             # One extra row shows whether the result was cut.
-            # In a thread: parsing is slow for some inputs and must not stall other requests.
-            safe_sql = await asyncio.to_thread(validate, sql, max_rows=self._max_rows + 1)
+            safe_sql = validate(sql, max_rows=self._max_rows + 1)
         except SqlRejected as error:
             return SqlResult(sql=sql[:MAX_SQL_LENGTH], error=f"Query rejected: {error}")
-        return await asyncio.to_thread(self._run, safe_sql)
+        return self._run(safe_sql)
 
     def close(self) -> None:
         self._connection.close()

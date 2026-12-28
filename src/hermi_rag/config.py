@@ -36,12 +36,25 @@ class Settings(BaseSettings):
     embedding_dimension: int = Field(default=384, ge=1)
     reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
     reranker_enabled: bool = True
+    rerank_depth: int = Field(default=15, ge=1, le=100)
     chunk_size: int = Field(default=180, ge=20)
     chunk_overlap: int = Field(default=30, ge=0)
 
     sql_max_rows: int = Field(default=200, ge=1, le=10_000)
     sql_timeout_s: float = Field(default=5, gt=0)
+    sql_workers: int = Field(default=2, ge=1, le=32)
     max_retries: int = Field(default=1, ge=0, le=3)
+
+    # Empty means no authentication, which is only safe on a private machine.
+    api_keys: list[SecretStr] = []
+    # Requests a minute for each API key, or for each address without keys. 0 turns the limit off.
+    rate_limit_per_minute: int = Field(default=0, ge=0)
+    rate_limit_burst: int = Field(default=10, ge=1)
+    max_running: int = Field(default=8, ge=1)
+    max_waiting: int = Field(default=32, ge=0)
+    max_wait_s: float = Field(default=10, gt=0)
+    request_timeout_s: float = Field(default=120, gt=0)
+    metrics_enabled: bool = True
 
     cors_origins: list[str] = ["http://localhost:5173"]
     # Checked against the Host header, which stops DNS rebinding. Add your domain when deploying.
@@ -55,6 +68,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def check(self) -> Self:
+        if any(len(key.get_secret_value()) < 16 for key in self.api_keys):
+            raise ValueError("each key in DRA_API_KEYS needs at least 16 characters")
         if self.chunk_overlap >= self.chunk_size:
             raise ValueError("DRA_CHUNK_OVERLAP must be smaller than DRA_CHUNK_SIZE")
         if self.llm_provider in ("openai", "anthropic") and not self.llm_api_key.get_secret_value():

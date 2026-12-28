@@ -14,6 +14,7 @@ authors = [{ name = "Keerthi Sree Konkimalla", email = "keerthisree.k6@gmail.com
 dependencies = [
   "httpx>=0.28",
   "opentelemetry-api>=1.30",
+  "prometheus-client>=0.21",
   "pydantic>=2.11,<3",
   "pydantic-settings>=2.9",
   "pyyaml>=6.0",

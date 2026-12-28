@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import uuid
 from collections.abc import Sequence
 from datetime import date, timedelta
 from decimal import Decimal
@@ -233,8 +234,9 @@ def build_database(path: Path, seed: int = DEFAULT_SEED, *, overwrite: bool = Fa
     if path.exists() and not overwrite:
         raise FileExistsError(f"{path} already exists")
     path.parent.mkdir(parents=True, exist_ok=True)
-    # Build next to the target and rename, so a failed run never leaves a partial database behind.
-    partial = path.with_name(f"{path.name}.partial")
+    # Build next to the target and rename, so a failed run never leaves a partial database behind. The unique
+    # name lets replicas that share a volume start together.
+    partial = path.with_name(f"{path.name}.{uuid.uuid4().hex}.partial")
     partial.unlink(missing_ok=True)
     try:
         with duckdb.connect(str(partial)) as connection:

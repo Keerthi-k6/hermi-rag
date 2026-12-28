@@ -1,9 +1,11 @@
 """Adapter tests against the real libraries. The FastEmbed ones download models on first run."""
 
+import asyncio
 from pathlib import Path
 
 import pytest
 
+from hermi_rag.bootstrap import collection_name
 from hermi_rag.models import Chunk, SearchFilters
 from hermi_rag.retrieval.fastembed_models import FastEmbedEmbedder, FastEmbedReranker
 from hermi_rag.retrieval.qdrant_store import IN_MEMORY, QdrantVectorStore
@@ -50,6 +52,26 @@ async def test_qdrant_index_replaces_contents() -> None:
     await store.index([], [])
     assert await search_ids(store) == []
     await store.close()
+
+
+async def test_qdrant_replicas_can_add_the_same_version_together() -> None:
+    store = QdrantVectorStore("test", 2, path=IN_MEMORY)
+    assert not await store.holds(3)
+    await asyncio.gather(*(store.add(CHUNKS, VECTORS) for _ in range(3)))
+    assert await store.holds(3)
+    assert not await store.holds(4)
+    assert await search_ids(store) == ["a:0", "b:0", "c:0"]
+    await store.close()
+
+
+def test_collection_name_changes_with_content_and_model() -> None:
+    names = {
+        collection_name(CHUNKS, "m1"),
+        collection_name(CHUNKS, "m2"),
+        collection_name(CHUNKS[:2], "m1"),
+    }
+    assert len(names) == 3
+    assert collection_name(CHUNKS, "m1") in names
 
 
 async def test_qdrant_local_path_persists(tmp_path: Path) -> None:

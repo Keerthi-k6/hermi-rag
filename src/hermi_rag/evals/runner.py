@@ -158,14 +158,17 @@ def without_extra_ids(expected: SqlResult, answered: Sequence[str]) -> list[list
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
+    parser.add_argument("--no-readme", action="store_true", help="leave the README report as it is")
+    args = parser.parse_args()
     settings = Settings()
     report = asyncio.run(run(settings, Path("evals/golden")))
     path = settings.report_path
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     markdown = render_markdown(report)
     path.with_suffix(".md").write_text(markdown, encoding="utf-8")
-    update_readme(Path("README.md"), markdown)
+    if not args.no_readme:
+        update_readme(Path("README.md"), markdown)
     print(markdown)
 
 

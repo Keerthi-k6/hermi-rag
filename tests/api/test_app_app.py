@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
@@ -26,7 +27,7 @@ def make_client(tmp_path: Path, scripted_llm: Any, fixed_retriever: Any, scripte
     from hermi_rag.api.app import create_app
     from hermi_rag.bootstrap import Components
 
-    def make(**replies: list[str]) -> Any:
+    def make(options: dict[str, Any] | None = None, **replies: list[str]) -> Any:
         llm, retriever, sql = scripted_llm(**replies), fixed_retriever(FACT), scripted_sql(ROWS)
 
         async def build(_: Settings) -> Components:
@@ -37,6 +38,7 @@ def make_client(tmp_path: Path, scripted_llm: Any, fixed_retriever: Any, scripte
             trace_path=tmp_path / "traces.jsonl",
             report_path=tmp_path / "report.json",
             static_dir=tmp_path / "none",
+            **(options or {}),
         )
         return TestClient(create_app(settings, build), base_url="http://localhost")
 
@@ -135,3 +137,59 @@ def test_failed_requests_leave_a_trace(make_client: Any, tmp_path: Path) -> None
     with make_client(route=[]) as client:
         client.post("/api/chat/stream", json={"question": "Raft?"})
     assert json.loads((tmp_path / "traces.jsonl").read_text())["error"] == "IndexError"
+
+
+KEY = "test-key-0123456789"
+
+
+def test_api_keys_protect_everything_but_health(make_client: Any) -> None:
+    with make_client({"api_keys": [KEY]}, **DOCS) as client:
+        assert client.get("/api/health").status_code == 200
+        assert client.get("/metrics").status_code == 401
+        denied = client.post(
+            "/api/chat", json={"question": "Raft?"}, headers={"Authorization": "Bearer nope"}
+        )
+        assert denied.status_code == 401
+        assert denied.headers["www-authenticate"].startswith("Basic")
+        bearer = {"Authorization": f"Bearer {KEY}"}
+        assert client.post("/api/chat", json={"question": "Raft?"}, headers=bearer).status_code == 200
+        assert client.get("/metrics", auth=("anyone", KEY)).status_code == 200
+
+
+def test_rate_limit_answers_429_with_retry_after(make_client: Any) -> None:
+    replies = {name: texts * 2 for name, texts in DOCS.items()}
+    with make_client({"rate_limit_per_minute": 1, "rate_limit_burst": 2}, **replies) as client:
+        codes = [client.post("/api/chat", json={"question": "Raft?"}) for _ in range(3)]
+    assert [r.status_code for r in codes] == [200, 200, 429]
+    assert int(codes[2].headers["retry-after"]) > 0
+
+
+def test_metrics_count_answers(make_client: Any) -> None:
+    with make_client(**DOCS) as client:
+        client.post("/api/chat", json={"question": "Raft?"})
+        text = client.get("/metrics").text
+    assert 'hermi_requests_total{outcome="answered"}' in text
+    assert 'hermi_step_seconds_count{step="guardrail"}' in text
+
+
+def test_a_run_over_the_deadline_is_a_504(make_client: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    from hermi_rag.agent.nodes import Nodes
+
+    async def hang(*_: Any) -> Any:
+        await asyncio.sleep(60)
+
+    monkeypatch.setattr(Nodes, "_ask", hang)
+    with make_client({"request_timeout_s": 0.05}) as client:
+        assert client.post("/api/chat", json={"question": "Raft?"}).status_code == 504
+
+
+def test_readiness_follows_the_index(make_client: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    from hermi_rag.bootstrap import Components
+
+    async def broken(_: Any) -> None:
+        raise RuntimeError
+
+    with make_client() as client:
+        assert client.get("/api/ready").status_code == 200
+        monkeypatch.setattr(Components, "check", broken)
+        assert client.get("/api/ready").status_code == 503

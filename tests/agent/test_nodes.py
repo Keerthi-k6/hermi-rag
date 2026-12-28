@@ -11,6 +11,7 @@ from hermi_rag.agent.nodes import (
     Run,
     State,
     build_citations,
+    covers_route,
     next_after_guard,
     next_after_route,
     next_after_synthesize,
@@ -137,6 +138,27 @@ async def test_guard_retries_then_refuses(scripted_llm: Any, fixed_retriever: An
     answer = (await nodes.finish(state))["answer"]
     assert (answer.refusal_reason, answer.retries) == ("ungrounded", 1)
     assert "No marker" not in answer.text
+
+
+async def test_unsupported_sentences_are_dropped_after_the_last_retry(
+    scripted_llm: Any, fixed_retriever: Any, scripted_sql: Any
+) -> None:
+    draft = f"{CITED} Bananas are yellow and grow on trees [D1]."
+    nodes = Nodes(scripted_llm(synthesize=[draft]), fixed_retriever(FACT), scripted_sql(), max_retries=0)
+    state = start() | {"route": Route.DOCS, "retries": 0}
+    state |= await nodes.retrieve(state)
+    state |= await nodes.synthesize(state)
+    state |= await nodes.guard(state)
+    answer = (await nodes.finish(state))["answer"]
+    assert not answer.refused
+    assert "Bananas" not in answer.text
+    assert answer.trace[-1].attributes["dropped_unsupported_sentences"]
+
+
+def test_a_hybrid_answer_must_keep_both_halves() -> None:
+    assert covers_route("Fact [D1]. Count [S1].", Route.HYBRID)
+    assert not covers_route("Fact [D1].", Route.HYBRID)
+    assert covers_route("Fact [D1].", Route.DOCS)
 
 
 async def test_answer_has_citations_usage_and_trace(

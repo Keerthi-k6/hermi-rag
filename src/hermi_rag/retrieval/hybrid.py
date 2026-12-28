@@ -47,6 +47,7 @@ class HybridRetriever:
         store: VectorStore | None = None,
         reranker: Reranker | None = None,
         candidate_pool: int = 30,
+        rerank_depth: int = 15,
         rrf_k: int = DEFAULT_RRF_K,
     ) -> None:
         if candidate_pool < 1:
@@ -59,6 +60,7 @@ class HybridRetriever:
         self._store = store
         self._reranker = reranker
         self._candidate_pool = candidate_pool
+        self._rerank_depth = rerank_depth
         self._rrf_k = rrf_k
 
     async def retrieve(
@@ -84,7 +86,9 @@ class HybridRetriever:
         fused = reciprocal_rank_fusion([_ids(bm25), _ids(dense)], self._rrf_k)
         stages = {"bm25": bm25, "dense": dense, "rrf": fused}
         if reranker is not None:
-            stages["rerank"] = await self._rerank(reranker, query, _ids(fused)[:pool])
+            stages["rerank"] = await self._rerank(
+                reranker, query, _ids(fused)[: max(self._rerank_depth, top_k)]
+            )
         return self._results(stages, top_k)
 
     async def _search_bm25(self, query: str, limit: int, filters: SearchFilters) -> Ranking:

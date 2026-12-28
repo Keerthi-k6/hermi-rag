@@ -80,6 +80,11 @@ def grounding_problems(text: str, sources: Mapping[str, str], question: str) -> 
     return problems
 
 
+def keep_supported(text: str, sources: Mapping[str, str], question: str) -> str:
+    """Drop the sentences that fail the grounding check. Returns "" when none pass."""
+    return " ".join(line for line in sentences(text) if not grounding_problems(line, sources, question))
+
+
 _QUANTITY = re.compile(
     r"(?<![\w.])(-?\d+(?:\.\d+)?)(\s?%|\s(?:percent|thousand|million|billion)\b)?", re.IGNORECASE
 )

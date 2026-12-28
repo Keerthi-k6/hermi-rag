@@ -70,10 +70,26 @@ It listed 5, which silently dropped the sixth product category from an answer.
 
 ## D15. Review findings not fixed
 
-Left out for size or because they need a deployment to matter: SQL in a separate process, rate and concurrency limits,
-trace file rotation, image digests and commit-pinned CI actions, and partial eval reports after a provider error.
+SQL isolation and rate and concurrency limits were fixed later (D16). Still left out for size: trace file rotation, image digests and commit-pinned CI actions, and partial eval reports after a provider error.
 
 Smaller ones, also open: the OpenAI request sets no output limit, the event queue is unbounded, `/openapi.json` is
 public, the UI has no error boundary, Qdrant has no API key inside Compose, plain `http://` provider URLs give no
 warning, model downloads are not pinned to a revision, and the grounding check misses amounts written as words or
 joined to a currency code.
+
+## D16. Scaling
+
+- **SQL worker processes, not threads.** A thread cannot be killed when the parser or DuckDB hangs.
+- **Admission control before a cache or a queue service.** Without it, 50 users pushed reranking p95 to 9 s, and
+  latency would keep growing with more users.
+- **One collection per content hash.** Every replica used to delete and rebuild a shared collection at startup, which
+  broke searches on the others.
+- **In-process rate limits.** Redis would make them exact across replicas, at the cost of another service.
+- **Rerank 15 candidates, not 30.** On dev this was faster and scored slightly better.
+
+## D17. Prompts tuned on a real model
+
+The first real-model run answered 30% of answerable dev questions, which the mock had hidden. Three prompt rounds on dev
+followed. One made things worse, because the model copied a placeholder from the prompt, and was reverted. The guard now
+also drops unsupported sentences after the last retry instead of refusing the whole answer. Dev has 40 questions, so
+differences of a few points are noise.

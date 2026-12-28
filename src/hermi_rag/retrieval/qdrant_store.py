@@ -49,17 +49,40 @@ class QdrantVectorStore:
 
     async def index(self, chunks: Sequence[Chunk], vectors: Sequence[Sequence[float]]) -> None:
         """Recreate the collection. Searches fail between the delete and the create."""
-        points = [self._point(chunk, vector) for chunk, vector in zip(chunks, vectors, strict=True)]
         if await self._client.collection_exists(self._collection):
             await self._client.delete_collection(self._collection)
+        await self._create()
+        await self._upsert(chunks, vectors)
+
+    async def _create(self) -> None:
         await self._client.create_collection(
             self._collection,
             vectors_config=self._models.VectorParams(
                 size=self._dimension, distance=self._models.Distance.COSINE
             ),
         )
+
+    async def _upsert(self, chunks: Sequence[Chunk], vectors: Sequence[Sequence[float]]) -> None:
+        points = [self._point(chunk, vector) for chunk, vector in zip(chunks, vectors, strict=True)]
         for start in range(0, len(points), _UPSERT_BATCH):
             await self._client.upsert(self._collection, points=points[start : start + _UPSERT_BATCH])
+
+    async def holds(self, count: int) -> bool:
+        """True when the collection exists with exactly `count` points."""
+        if not await self._client.collection_exists(self._collection):
+            return False
+        found = await self._client.count(self._collection, exact=True)
+        return bool(found.count == count)
+
+    async def add(self, chunks: Sequence[Chunk], vectors: Sequence[Sequence[float]]) -> None:
+        """Create the collection if needed and add the chunks. Safe to run from several replicas at once."""
+        try:
+            await self._create()
+        except Exception:
+            # Another replica may have created it first. Anything else is a real failure.
+            if not await self._client.collection_exists(self._collection):
+                raise
+        await self._upsert(chunks, vectors)
 
     async def search(
         self, vector: Sequence[float], limit: int, filters: SearchFilters

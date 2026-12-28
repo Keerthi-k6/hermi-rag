@@ -1,0 +1,24 @@
+{
+  "label": "replica killed after about 10 s",
+  "generated_at": "2026-12-28T06:55:51+00:00",
+  "machine": {
+    "system": "Darwin",
+    "arch": "arm64"
+  },
+  "is_mock": true,
+  "seconds_per_stage": 20.0,
+  "stages": [
+    {
+      "mode": "hybrid",
+      "users": 10,
+      "answered_per_s": 92.58717417308162,
+      "p50_ms": 103.93629199825227,
+      "p95_ms": 162.37216698937118,
+      "p99_ms": 204.94691602652892,
+      "outcomes": {
+        "200": 1858,
+        "502": 5
+      }
+    }
+  ]
+}
