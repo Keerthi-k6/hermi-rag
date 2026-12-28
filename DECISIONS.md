@@ -72,3 +72,8 @@ It listed 5, which silently dropped the sixth product category from an answer.
 
 Left out for size or because they need a deployment to matter: SQL in a separate process, rate and concurrency limits,
 trace file rotation, image digests and commit-pinned CI actions, and partial eval reports after a provider error.
+
+Smaller ones, also open: the OpenAI request sets no output limit, the event queue is unbounded, `/openapi.json` is
+public, the UI has no error boundary, Qdrant has no API key inside Compose, plain `http://` provider URLs give no
+warning, model downloads are not pinned to a revision, and the grounding check misses amounts written as words or
+joined to a currency code.
