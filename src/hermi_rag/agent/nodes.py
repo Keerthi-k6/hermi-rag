@@ -10,15 +10,25 @@ from typing import TypedDict
 from ..models import Answer, ChatRequest, Citation, RetrievedChunk, Route, SqlResult
 from ..observability.recorder import Recorder
 from ..ports import LLM, Message, Retriever, SqlExecutor
+from ..sql.examples import similar_examples
+from ..sql.schema import linked_schema
 from ..text import MARKER, split_marker_groups
 from .guardrails import grounding_problems, keep_supported, screen_question
-from .prompts import CANNOT_ANSWER, INSUFFICIENT, render_sql, route_messages, sql_messages, synthesis_messages
+from .prompts import (
+    CANNOT_ANSWER,
+    INSUFFICIENT,
+    link_messages,
+    render_sql,
+    route_messages,
+    sql_messages,
+    synthesis_messages,
+)
 
 SNIPPET_CHARS = 400
 REFUSAL_TEXT = {
     "unsafe": "I can't help with that request. I can answer questions about the docs and the retail data.",
-    "out_of_scope": "That is outside what I can answer. I cover data engineering, distributed systems, "
-    "machine learning and the sample retail data.",
+    "out_of_scope": "That is outside what I can answer. I cover Apache Spark, Apache Iceberg, Trino "
+    "and the sample retail data.",
     "no_evidence": "I couldn't find enough evidence in the docs or the retail data to answer that.",
     "ungrounded": "I drafted an answer but couldn't verify it against the sources, so I'm not showing it.",
 }
@@ -44,8 +54,25 @@ class State(TypedDict, total=False):
     answer: Answer
 
 
+@dataclass(frozen=True)
+class SqlOptions:
+    """What the SQL prompt contains. `evals/ablation.py` measures each part."""
+
+    link_schema: bool = False
+    rules: bool = False
+    examples: int = 0
+
+
 class Nodes:
-    def __init__(self, llm: LLM, retriever: Retriever, sql: SqlExecutor, max_retries: int = 1) -> None:
+    def __init__(
+        self,
+        llm: LLM,
+        retriever: Retriever,
+        sql: SqlExecutor,
+        max_retries: int = 1,
+        sql_options: SqlOptions | None = None,
+    ) -> None:
+        self._sql_options = sql_options or SqlOptions()
         self._llm = llm
         self._retriever = retriever
         self._sql = sql
@@ -87,10 +114,20 @@ class Nodes:
     async def query(self, state: State) -> State:
         """Write and run SQL, giving the model its error message when an attempt fails."""
         run = state["run"]
+        question, options = run.request.question, self._sql_options
         result, failed_sql, error = None, "", ""
+        schema = self._sql.schema_prompt
+        if options.link_schema:
+            async with run.recorder.step("link_schema") as step:
+                selected = parse_link(await self._ask(run, "link_schema", link_messages(question, schema)))
+                schema = linked_schema(selected)
+                step.attributes = {"tables": sorted(selected)}
+        examples = similar_examples(question, options.examples) if options.examples else ""
         for attempt in range(self._max_retries + 1):
             async with run.recorder.step("sql") as step:
-                messages = sql_messages(run.request.question, self._sql.schema_prompt, failed_sql, error)
+                messages = sql_messages(
+                    question, schema, failed_sql, error, rules=options.rules, examples=examples
+                )
                 sql = _FENCE.sub("", await self._ask(run, "sql", messages)).strip()
                 if sql == CANNOT_ANSWER:
                     step.attributes = {"outcome": "the tables cannot answer this"}
@@ -100,9 +137,12 @@ class Nodes:
                 if result.error:
                     step.status = "retry" if attempt < self._max_retries else "error"
                     step.attributes["error"] = result.error
-            if not result.error:
+            if result.error:
+                failed_sql, error = sql, result.error
+            elif not result.rows and attempt < self._max_retries:
+                failed_sql, error = sql, "it returned no rows. Check the joins and filter values."
+            else:
                 break
-            failed_sql, error = sql, result.error
         if result is not None:
             await run.recorder.emit("sql", result.model_dump(mode="json"))
         return {"sql": result}
@@ -198,6 +238,18 @@ def parse_route(text: str) -> tuple[Route, str]:
         return Route(data["route"]), str(data.get("reason", ""))[:300]
     except (ValueError, KeyError, TypeError):
         return Route.DOCS, "the router reply was not valid, so the docs were searched"
+
+
+def parse_link(text: str) -> dict[str, list[str]]:
+    """The tables and columns the model chose. A malformed reply gives none, which keeps the full schema."""
+    match = _JSON.search(text)
+    try:
+        data = json.loads(match.group()) if match else {}
+    except ValueError:
+        return {}
+    return {
+        str(table): [str(c) for c in columns] for table, columns in data.items() if isinstance(columns, list)
+    }
 
 
 def usable_sql(state: State) -> SqlResult | None:

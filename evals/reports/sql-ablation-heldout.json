@@ -1,0 +1,111 @@
+{
+  "split": "heldout",
+  "generated_at": "2026-12-28T08:59:45+00:00",
+  "model": "glm-5.3",
+  "n": 12,
+  "repeats": 3,
+  "variants": {
+    "zero-shot": {
+      "name": "Zero-shot, no retry",
+      "retries": 0,
+      "options": {
+        "link_schema": false,
+        "rules": false,
+        "examples": 0
+      },
+      "accuracy": 0.47222222222222227,
+      "accuracy_per_run": [
+        0.5,
+        0.4166666666666667,
+        0.5
+      ],
+      "executed": 0.9722222222222222,
+      "input_tokens_mean": 651.4166666666666,
+      "output_tokens_mean": 274.5,
+      "cost_per_query_usd": 0.0021197833333333332,
+      "latency_p50_ms": 1095.3174160094932,
+      "correct_runs": {
+        "heldout-sql-01": 3,
+        "heldout-sql-02": 0,
+        "heldout-sql-03": 3,
+        "heldout-sql-04": 3,
+        "heldout-sql-05": 1,
+        "heldout-sql-06": 3,
+        "heldout-sql-07": 3,
+        "heldout-hybrid-01": 0,
+        "heldout-hybrid-02": 0,
+        "heldout-hybrid-03": 1,
+        "heldout-hybrid-04": 0,
+        "heldout-hybrid-05": 0
+      }
+    },
+    "retry": {
+      "name": "+ execution-based retry",
+      "retries": 1,
+      "options": {
+        "link_schema": false,
+        "rules": false,
+        "examples": 0
+      },
+      "accuracy": 0.4166666666666667,
+      "accuracy_per_run": [
+        0.4166666666666667,
+        0.4166666666666667,
+        0.4166666666666667
+      ],
+      "executed": 1.0,
+      "input_tokens_mean": 705.5555555555555,
+      "output_tokens_mean": 319.69444444444446,
+      "cost_per_query_usd": 0.0023944333333333332,
+      "latency_p50_ms": 1155.319374985993,
+      "correct_runs": {
+        "heldout-sql-01": 3,
+        "heldout-sql-02": 0,
+        "heldout-sql-03": 3,
+        "heldout-sql-04": 3,
+        "heldout-sql-05": 0,
+        "heldout-sql-06": 3,
+        "heldout-sql-07": 3,
+        "heldout-hybrid-01": 0,
+        "heldout-hybrid-02": 0,
+        "heldout-hybrid-03": 0,
+        "heldout-hybrid-04": 0,
+        "heldout-hybrid-05": 0
+      }
+    },
+    "rules": {
+      "name": "+ retry + rules",
+      "retries": 1,
+      "options": {
+        "link_schema": false,
+        "rules": true,
+        "examples": 0
+      },
+      "accuracy": 0.75,
+      "accuracy_per_run": [
+        0.75,
+        0.75,
+        0.75
+      ],
+      "executed": 1.0,
+      "input_tokens_mean": 819.4166666666666,
+      "output_tokens_mean": 127.77777777777777,
+      "cost_per_query_usd": 0.0017094055555555555,
+      "latency_p50_ms": 820.3861249494366,
+      "correct_runs": {
+        "heldout-sql-01": 3,
+        "heldout-sql-02": 0,
+        "heldout-sql-03": 3,
+        "heldout-sql-04": 3,
+        "heldout-sql-05": 3,
+        "heldout-sql-06": 3,
+        "heldout-sql-07": 3,
+        "heldout-hybrid-01": 3,
+        "heldout-hybrid-02": 0,
+        "heldout-hybrid-03": 3,
+        "heldout-hybrid-04": 0,
+        "heldout-hybrid-05": 3
+      }
+    }
+  }
+}

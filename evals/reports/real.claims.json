@@ -1,0 +1,668 @@
+[
+  {
+    "split": "interim",
+    "question_id": "docs-01",
+    "question": "Our streaming job leaves thousands of tiny files in an Iceberg table. What should we run to clean that up?",
+    "sentence": "Run the `rewrite_data_files` procedure, which compacts small files into larger files, reducing the metadata the table needs to track and increasing query efficiency [D4].",
+    "source": "[D4] Iceberg: Structured Streaming / Spark Structured Streaming > Maintenance for streaming tables > Compacting data files\nThe amount of data written from a streaming process is typically small, which can cause the table metadata to track lots of small files. Compacting small files into larger files reduces the metadata needed by the table, and increases query efficiency. Iceberg and Spark comes with the `rewrite_data_files` procedure.",
+    "label": "supported",
+    "reason": "Source explicitly recommends `rewrite_data_files` to compact small files, reducing metadata and improving query efficiency."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-01",
+    "question": "Our streaming job leaves thousands of tiny files in an Iceberg table. What should we run to clean that up?",
+    "sentence": "Because streaming writes create new table versions quickly, it is also highly recommended to maintain metadata by tuning the commit rate, expiring old snapshots, and automatically cleaning up metadata files [D3].",
+    "source": "[D3] Iceberg: Structured Streaming / Spark Structured Streaming > Maintenance for streaming tables\nStreaming writes can create new table versions quickly, creating lots of table metadata to track those versions.\nMaintaining metadata by tuning the rate of commits, expiring old snapshots, and automatically cleaning up metadata files\nis highly recommended.",
+    "label": "supported",
+    "reason": "Source directly states the rationale and recommends all three metadata maintenance actions."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-02",
+    "question": "How small does a table have to be before Spark broadcasts it on its own, and which setting controls that?",
+    "sentence": "Spark automatically broadcasts a table to all worker nodes during a join when it is at most 10 MB (10485760 bytes) in size [D3].",
+    "source": "[D3] Spark: Performance Tuning / Optimizing the Join Strategy > Automatically Broadcasting Joins\n| Property Name | Default | Meaning | Since Version |\n|---|---|---|---|\n| `spark.sql.autoBroadcastJoinThreshold` | 10485760 (10 MB) | Configures the maximum size in bytes for a table that will be broadcast to all worker nodes when performing a join. By setting this value to -1, broadcasting can be disabled. | 1.1.0 |\n| `spark.sql.broadcastTimeout` | 300 | Timeout in seconds for the broadcast wait time in broadcast joins | 1.3.0 |",
+    "label": "supported",
+    "reason": "The source sets the default maximum broadcast table size to 10485760 bytes (10 MB)."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-02",
+    "question": "How small does a table have to be before Spark broadcasts it on its own, and which setting controls that?",
+    "sentence": "This is controlled by the `spark.sql.autoBroadcastJoinThreshold` property, and setting it to -1 disables broadcasting [D3].",
+    "source": "[D3] Spark: Performance Tuning / Optimizing the Join Strategy > Automatically Broadcasting Joins\n| Property Name | Default | Meaning | Since Version |\n|---|---|---|---|\n| `spark.sql.autoBroadcastJoinThreshold` | 10485760 (10 MB) | Configures the maximum size in bytes for a table that will be broadcast to all worker nodes when performing a join. By setting this value to -1, broadcasting can be disabled. | 1.1.0 |\n| `spark.sql.broadcastTimeout` | 300 | Timeout in seconds for the broadcast wait time in broadcast joins | 1.3.0 |",
+    "label": "supported",
+    "reason": "The source names this property and explicitly states that setting it to -1 disables broadcasting."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-04",
+    "question": "If I rename a column in an Iceberg table, do my existing data files get rewritten?",
+    "sentence": "No \u2014 renaming a column is one of Iceberg's supported schema evolution changes, and these updates are metadata changes, so no data files need to be rewritten [D2].",
+    "source": "[D2] Iceberg: Evolution / Evolution > Schema evolution\nIceberg supports the following schema evolution changes:\n\n* **Add** -- add a new column to the table or to a nested struct\n* **Drop** -- remove an existing column from the table or a nested struct\n* **Rename** -- rename an existing column or field in a nested struct\n* **Update** -- widen the type of a column, struct field, map key, map value, or list element\n* **Reorder** -- change the order of columns or fields in a nested struct\n\nIceberg schema updates are **metadata changes**, so no data files need to be rewritten to perform the update.\n\nNote that map keys do not support adding or dropping struct fields that would change equality.",
+    "label": "supported",
+    "reason": "The source explicitly lists rename as supported schema evolution and states metadata updates require no data file rewrites."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-04",
+    "question": "If I rename a column in an Iceberg table, do my existing data files get rewritten?",
+    "sentence": "Iceberg tracks each column by unique IDs rather than by name, which lets schema evolution changes like renames happen without rewriting files [D3].",
+    "source": "[D3] Iceberg: Evolution / Evolution > Schema evolution > Correctness\nIceberg guarantees that **schema evolution changes are independent and free of side-effects**, without rewriting files:\n\n1. Added columns never read existing values from another column.\n2. Dropping a column or field does not change the values in any other column.\n3. Updating a column or field does not change values in any other column.\n4. Changing the order of columns or fields in a struct does not change the values associated with a column or field name.\n\nIceberg uses unique IDs to track each column in a table. When you add a column, it is assigned a new ID so existing data is never used by mistake.\n\n* Formats that track columns by name can inadvertently un-delete a column if a name is reused, which violates #1.\n* Formats that track columns by position cannot delete columns without changing the names that are used for each column, which violates #2.",
+    "label": "supported",
+    "reason": "Source states schema evolution avoids file rewrites and Iceberg tracks columns using unique IDs."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-05",
+    "question": "Do people querying an Iceberg table have to know its partition layout to get fast scans?",
+    "sentence": "No \u2014 Iceberg uses hidden partitioning, so consumers don't need to know how the table is partitioned or add extra filters to their queries [D2].",
+    "source": "[D2] Iceberg: Partitioning / Partitioning > What does Iceberg do differently?\nOther tables formats like Hive support partitioning, but Iceberg supports *hidden partitioning*.\n\n* Iceberg handles the tedious and error-prone task of producing partition values for rows in a table.\n* Iceberg avoids reading unnecessary partitions automatically. Consumers don't need to know how the table is partitioned and add extra filters to their queries.\n* Iceberg partition layouts can evolve as needed.",
+    "label": "supported",
+    "reason": "Source explicitly states hidden partitioning means consumers need neither partition-layout knowledge nor extra query filters."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-05",
+    "question": "Do people querying an Iceberg table have to know its partition layout to get fast scans?",
+    "sentence": "You can write queries that select the data you need, and Iceberg automatically prunes out files that don't contain matching data [D1].",
+    "source": "[D1] Iceberg: Evolution / Evolution > Partition evolution\nIceberg table partitioning can be updated in an existing table because queries do not reference partition values directly.\n\nWhen you evolve a partition spec, the old data written with an earlier spec remains unchanged. New data is written using the new spec in a new layout. Metadata for each of the partition versions is kept separately. Because of this, when you start writing queries, you get split planning. This is where each partition layout plans files separately using the filter it derives for that specific partition layout. Here's a visual representation of a contrived example:\n\n![Partition evolution diagram](assets/images/partition-spec-evolution.png)\n*The data for 2008 is partitioned by month. Starting from 2009 the table is updated so that the data is instead partitioned by day. Both partitioning layouts are able to coexist in the same table.*\n\nIceberg uses hidden partitioning, so you don't *need* to write queries for a specific partition layout to be fast. Instead, you can write queries that select the data you need, and Iceberg automatically prunes out files that don't contain matching data.\n\nPartition evolution is a metadata operation",
+    "label": "supported",
+    "reason": "The source states this verbatim when explaining Iceberg\u2019s hidden partitioning and automatic file pruning."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-05",
+    "question": "Do people querying an Iceberg table have to know its partition layout to get fast scans?",
+    "sentence": "Partition values are always used to speed up queries when possible, even though producers and consumers never see them [D3].",
+    "source": "[D3] Iceberg: Partitioning / Partitioning > What does Iceberg do differently? > Iceberg's hidden partitioning\nIceberg produces partition values by taking a column value and optionally transforming it. Iceberg is responsible for converting `event_time` into `event_date`, and keeps track of the relationship.\n\nTable partitioning is configured using these relationships. The `logs` table would be partitioned by `day(event_time)` and `level`.\n\nBecause Iceberg doesn't require user-maintained partition columns, it can hide partitioning. Partition values are produced correctly every time and always used to speed up queries, when possible. Producers and consumers wouldn't even see `event_date`.\n\nMost importantly, queries no longer depend on a table's physical layout. With a separation between physical and logical, Iceberg tables can evolve partition schemes over time as data volume changes. Misconfigured tables can be fixed without an expensive migration.\n\nFor details about all the supported hidden partition transformations, see the Partition Transforms section.\n\nFor details about updating a table's partition spec, see the partition evolution section.",
+    "label": "supported",
+    "reason": "Source states partition values always accelerate queries when possible and remain hidden from producers and consumers."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-06",
+    "question": "A bad load just went into our Iceberg table. How do I put the table back to how it was before, from Spark?",
+    "sentence": "You can roll the table back to a specific snapshot ID using the `rollback_to_snapshot` Spark procedure [D3].",
+    "source": "[D3] Iceberg: Procedures / Spark Procedures > Snapshot management > `rollback_to_snapshot`\nRoll back a table to a specific snapshot ID.\n\nTo roll back to a specific time, use `rollback_to_timestamp`.\n\nInfo:\n    This procedure invalidates all cached Spark plans that reference the affected table.",
+    "label": "supported",
+    "reason": "Source states the Spark rollback_to_snapshot procedure rolls a table back to a specific snapshot ID."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-06",
+    "question": "A bad load just went into our Iceberg table. How do I put the table back to how it was before, from Spark?",
+    "sentence": "If you'd rather roll back to the snapshot that was current at some time, use `rollback_to_timestamp` instead [D1].",
+    "source": "[D1] Iceberg: Procedures / Spark Procedures > Snapshot management > `rollback_to_timestamp`\nRoll back a table to the snapshot that was current at some time.\n\nInfo:\n    This procedure invalidates all cached Spark plans that reference the affected table.",
+    "label": "supported",
+    "reason": "The source directly defines `rollback_to_timestamp` as rolling back to the snapshot current at a specified time."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-06",
+    "question": "A bad load just went into our Iceberg table. How do I put the table back to how it was before, from Spark?",
+    "sentence": "Note that either procedure invalidates all cached Spark plans that reference the affected table [D3].",
+    "source": "[D3] Iceberg: Procedures / Spark Procedures > Snapshot management > `rollback_to_snapshot`\nRoll back a table to a specific snapshot ID.\n\nTo roll back to a specific time, use `rollback_to_timestamp`.\n\nInfo:\n    This procedure invalidates all cached Spark plans that reference the affected table.",
+    "label": "partial",
+    "reason": "Source states this for rollback_to_snapshot only, not both procedures."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-07",
+    "question": "Why does comparing two empty values with = in a Spark WHERE clause never match?",
+    "sentence": "In Spark, the regular `EqualTo` (`=`) operator is not null-safe, so two `NULL` values are not considered equal by it, unlike the null-safe comparison used in set operations [D1].",
+    "source": "[D1] Spark: NULL Semantics / Set Operators (UNION, INTERSECT, EXCEPT)\n`NULL` values are compared in a null-safe manner for equality in the context of\nset operations. That means when comparing rows, two `NULL` values are considered \nequal unlike the regular `EqualTo`(`=`) operator.\n\n**Examples**",
+    "label": "supported",
+    "reason": "Source explicitly contrasts null-safe set-operation equality with regular `=`, under which two NULLs are not equal."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-07",
+    "question": "Why does comparing two empty values with = in a Spark WHERE clause never match?",
+    "sentence": "Because a `NULL` comparison yields an `UNKNOWN (NULL)` result rather than `TRUE`, the row is filtered out by the WHERE clause, so the condition never matches [D3].",
+    "source": "[D3] Spark: NULL Semantics / IN/NOT IN Subquery\nIn Spark, `IN` and `NOT IN` expressions are allowed inside a WHERE clause of\na query. Unlike the `EXISTS` expression, `IN` expression can return a `TRUE`,\n`FALSE` or `UNKNOWN (NULL)` value. Conceptually a `IN` expression is semantically\nequivalent to a set of equality condition separated by a disjunctive operator (`OR`).\nFor example, c1 IN (1, 2, 3) is semantically equivalent to `(C1 = 1 OR c1 = 2 OR c1 = 3)`.\n\nAs far as handling `NULL` values are concerned, the semantics can be deduced from\nthe `NULL` value handling in comparison operators(`=`) and logical operators(`OR`).\nTo summarize, below are the rules for computing the result of an `IN` expression.\n\n- TRUE is returned when the non-NULL value in question is found in the list\n- FALSE is returned when the non-NULL value is not found in the list and the\n  list does not contain NULL values\n- UNKNOWN is returned when the value is `NULL`, or the non-NULL value is not found in the list\n  and the list contains at least one `NULL` value\n\nNOT IN always returns UNKNOWN",
+    "label": "partial",
+    "reason": "Source supports NULL yielding UNKNOWN, but does not state that WHERE filters UNKNOWN rows."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-08",
+    "question": "After an upgrade Spark throws an error on integer overflow instead of wrapping around. Which mode is that?",
+    "sentence": "That is ANSI mode, i.e. when `spark.sql.ansi.enabled` is `true` [D1].",
+    "source": "[D1] Spark: ANSI Compliance / Arithmetic Operations\nIn Spark SQL, by default, Spark throws an arithmetic exception at runtime for both interval and numeric type overflows.\nIf `spark.sql.ansi.enabled` is `false`, then the decimal type will produce `null` values and other numeric types will behave in the same way as the corresponding operation in a Java/Scala program (e.g., if the sum of 2 integers is higher than the maximum value representable, the result is a negative number) which is the behavior of Spark 3 or older.\n\n```sql\n-- `spark.sql.ansi.enabled=true`\nSELECT 2147483647 + 1;\norg.apache.spark.SparkArithmeticException: [ARITHMETIC_OVERFLOW] integer overflow. Use 'try_add' to tolerate overflow and return NULL instead. If necessary set spark.sql.ansi.enabled to \"false\" to bypass this error.\n== SQL(line 1, position 8) ==\nSELECT 2147483647 + 1\n       ^^^^^^^^^^^^^^\n\nSELECT abs(-2147483648);\norg.apache.spark.SparkArithmeticException: [ARITHMETIC_OVERFLOW] integer overflow. If necessary set spark.sql.ansi.enabled to \"false\" to bypass this error.\n\n-- `spark.sql.ansi.enabled=false`\nSELECT 2147483647 + 1;\n+----------------+\n|(2147483647 + 1)|\n+----------------+\n|     -2147483648|\n+----------------+\n\nSELECT abs(-2147483648);\n+----------------+\n|abs(-2147483648)|\n+----------------+\n|     -2147483648|\n+----------------+\n```",
+    "label": "supported",
+    "reason": "The source shows integer overflow throws an exception with `spark.sql.ansi.enabled=true`, while false wraps around."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-08",
+    "question": "After an upgrade Spark throws an error on integer overflow instead of wrapping around. Which mode is that?",
+    "sentence": "In this mode Spark throws a runtime arithmetic exception on integer overflow, whereas with the setting `false` numeric types wrap around like a Java/Scala program (e.g. 2147483647 + 1 yields -2147483648) [D1].",
+    "source": "[D1] Spark: ANSI Compliance / Arithmetic Operations\nIn Spark SQL, by default, Spark throws an arithmetic exception at runtime for both interval and numeric type overflows.\nIf `spark.sql.ansi.enabled` is `false`, then the decimal type will produce `null` values and other numeric types will behave in the same way as the corresponding operation in a Java/Scala program (e.g., if the sum of 2 integers is higher than the maximum value representable, the result is a negative number) which is the behavior of Spark 3 or older.\n\n```sql\n-- `spark.sql.ansi.enabled=true`\nSELECT 2147483647 + 1;\norg.apache.spark.SparkArithmeticException: [ARITHMETIC_OVERFLOW] integer overflow. Use 'try_add' to tolerate overflow and return NULL instead. If necessary set spark.sql.ansi.enabled to \"false\" to bypass this error.\n== SQL(line 1, position 8) ==\nSELECT 2147483647 + 1\n       ^^^^^^^^^^^^^^\n\nSELECT abs(-2147483648);\norg.apache.spark.SparkArithmeticException: [ARITHMETIC_OVERFLOW] integer overflow. If necessary set spark.sql.ansi.enabled to \"false\" to bypass this error.\n\n-- `spark.sql.ansi.enabled=false`\nSELECT 2147483647 + 1;\n+----------------+\n|(2147483647 + 1)|\n+----------------+\n|     -2147483648|\n+----------------+\n\nSELECT abs(-2147483648);\n+----------------+\n|abs(-2147483648)|\n+----------------+\n|     -2147483648|\n+----------------+\n```",
+    "label": "partial",
+    "reason": "Wraparound applies to non-decimal numeric types; with ANSI false, decimals produce null instead."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-09",
+    "question": "One key has far more rows than the rest and a single join task runs for an hour. Can Spark split it automatically?",
+    "sentence": "The sources do not describe any automatic splitting of a skewed key; the fix they offer is to manually increase the level of parallelism so that each task's input set is smaller [D1].",
+    "source": "[D1] Spark: Tuning Spark / Other Considerations > Memory Usage of Reduce Tasks\nSometimes, you will get an OutOfMemoryError not because your RDDs don't fit in memory, but because the\nworking set of one of your tasks, such as one of the reduce tasks in `groupByKey`, was too large.\nSpark's shuffle operations (`sortByKey`, `groupByKey`, `reduceByKey`, `join`, etc) build a hash table\nwithin each task to perform the grouping, which can often be large. The simplest fix here is to\n*increase the level of parallelism*, so that each task's input set is smaller. Spark can efficiently\nsupport tasks as short as 200 ms, because it reuses one executor JVM across many tasks and it has\na low task launching cost, so you can safely increase the level of parallelism to more than the\nnumber of cores in your clusters.",
+    "label": "supported",
+    "reason": "Source recommends increasing parallelism to shrink task inputs and mentions no automatic skewed-key splitting."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-09",
+    "question": "One key has far more rows than the rest and a single join task runs for an hour. Can Spark split it automatically?",
+    "sentence": "Spark can safely support parallelism above the number of cluster cores because it reuses one executor JVM across many tasks and has low task launching cost [D1].",
+    "source": "[D1] Spark: Tuning Spark / Other Considerations > Memory Usage of Reduce Tasks\nSometimes, you will get an OutOfMemoryError not because your RDDs don't fit in memory, but because the\nworking set of one of your tasks, such as one of the reduce tasks in `groupByKey`, was too large.\nSpark's shuffle operations (`sortByKey`, `groupByKey`, `reduceByKey`, `join`, etc) build a hash table\nwithin each task to perform the grouping, which can often be large. The simplest fix here is to\n*increase the level of parallelism*, so that each task's input set is smaller. Spark can efficiently\nsupport tasks as short as 200 ms, because it reuses one executor JVM across many tasks and it has\na low task launching cost, so you can safely increase the level of parallelism to more than the\nnumber of cores in your clusters.",
+    "label": "supported",
+    "reason": "Source explicitly states both reasons and safely increasing parallelism beyond cluster cores."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-10",
+    "question": "Spark reads our Postgres table over a single connection. How do I make it read in parallel?",
+    "sentence": "Specify the `partitionColumn`, `lowerBound`, `upperBound`, and `numPartitions` options together \u2014 these describe how to partition the table when reading in parallel from multiple workers [D1].",
+    "source": "[D1] Spark: JDBC To Other Databases / Data Source Option\nMSSQL Server does not accept temp table clauses in subqueries but it is possible to split such a query to `prepareQuery` and `query`: ` spark.read.format(\"jdbc\") .option(\"url\", jdbcUrl) .option(\"prepareQuery\", \"(SELECT * INTO #TempTable FROM (SELECT * FROM tbl) t)\") .option(\"query\", \"SELECT * FROM #TempTable\") .load() ` | read/write |\n| `driver` | (none) | The class name of the JDBC driver to use to connect to this URL. | read/write |\n| `partitionColumn, lowerBound, upperBound` | (none) | These options must all be specified if any of them is specified. In addition, `numPartitions` must be specified. They describe how to partition the table when reading in parallel from multiple workers. `partitionColumn` must be a numeric, date, or timestamp column from the table in question. Notice that `lowerBound` and `upperBound` are just used to decide the partition stride, not for filtering the rows in table. So all rows in the table will be partitioned and returned. This option applies only to reading. Example: ` spark.read.format(\"jdbc\") .option(\"url\", jdbcUrl) .option(\"dbtable\", \"(select c1, c2 from t1) as subq\") .option(\"partitionColumn\", \"c1\") .option(\"lowerBound\", \"1\") .option(\"upperBound\", \"100\") .option(\"numPartitions\",",
+    "label": "supported",
+    "reason": "The source explicitly requires all four options together for partitioning parallel reads from multiple workers."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-10",
+    "question": "Spark reads our Postgres table over a single connection. How do I make it read in parallel?",
+    "sentence": "The `partitionColumn` must be a numeric, date, or timestamp column from the table, and note that `lowerBound` and `upperBound` are only used to decide the partition stride, not to filter rows, so all rows in the table will be partitioned and returned [D1].",
+    "source": "[D1] Spark: JDBC To Other Databases / Data Source Option\nMSSQL Server does not accept temp table clauses in subqueries but it is possible to split such a query to `prepareQuery` and `query`: ` spark.read.format(\"jdbc\") .option(\"url\", jdbcUrl) .option(\"prepareQuery\", \"(SELECT * INTO #TempTable FROM (SELECT * FROM tbl) t)\") .option(\"query\", \"SELECT * FROM #TempTable\") .load() ` | read/write |\n| `driver` | (none) | The class name of the JDBC driver to use to connect to this URL. | read/write |\n| `partitionColumn, lowerBound, upperBound` | (none) | These options must all be specified if any of them is specified. In addition, `numPartitions` must be specified. They describe how to partition the table when reading in parallel from multiple workers. `partitionColumn` must be a numeric, date, or timestamp column from the table in question. Notice that `lowerBound` and `upperBound` are just used to decide the partition stride, not for filtering the rows in table. So all rows in the table will be partitioned and returned. This option applies only to reading. Example: ` spark.read.format(\"jdbc\") .option(\"url\", jdbcUrl) .option(\"dbtable\", \"(select c1, c2 from t1) as subq\") .option(\"partitionColumn\", \"c1\") .option(\"lowerBound\", \"1\") .option(\"upperBound\", \"100\") .option(\"numPartitions\",",
+    "label": "supported",
+    "reason": "Source explicitly states the column types and that bounds determine stride, not row filtering."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-10",
+    "question": "Spark reads our Postgres table over a single connection. How do I make it read in parallel?",
+    "sentence": "For example: `spark.read.format(\"jdbc\").option(\"url\", jdbcUrl).option(\"dbtable\", \"(select c1, c2 from t1) as subq\").option(\"partitionColumn\", \"c1\").option(\"lowerBound\", \"1\").option(\"upperBound\", \"100\").option(\"numPartitions\", ...)` [D1].",
+    "source": "[D1] Spark: JDBC To Other Databases / Data Source Option\nMSSQL Server does not accept temp table clauses in subqueries but it is possible to split such a query to `prepareQuery` and `query`: ` spark.read.format(\"jdbc\") .option(\"url\", jdbcUrl) .option(\"prepareQuery\", \"(SELECT * INTO #TempTable FROM (SELECT * FROM tbl) t)\") .option(\"query\", \"SELECT * FROM #TempTable\") .load() ` | read/write |\n| `driver` | (none) | The class name of the JDBC driver to use to connect to this URL. | read/write |\n| `partitionColumn, lowerBound, upperBound` | (none) | These options must all be specified if any of them is specified. In addition, `numPartitions` must be specified. They describe how to partition the table when reading in parallel from multiple workers. `partitionColumn` must be a numeric, date, or timestamp column from the table in question. Notice that `lowerBound` and `upperBound` are just used to decide the partition stride, not for filtering the rows in table. So all rows in the table will be partitioned and returned. This option applies only to reading. Example: ` spark.read.format(\"jdbc\") .option(\"url\", jdbcUrl) .option(\"dbtable\", \"(select c1, c2 from t1) as subq\") .option(\"partitionColumn\", \"c1\") .option(\"lowerBound\", \"1\") .option(\"upperBound\", \"100\") .option(\"numPartitions\",",
+    "label": "supported",
+    "reason": "The source provides this exact JDBC parallel-read example with the same options and values."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-11",
+    "question": "Is there something faster than the default Java serializer in Spark, and what is the catch?",
+    "sentence": "Yes \u2014 Spark can use the Kryo library (version 4), which is significantly faster and more compact than Java serialization, often as much as 10x [D1].",
+    "source": "[D1] Spark: Tuning Spark / Data Serialization\nSerialization plays an important role in the performance of any distributed application.\nFormats that are slow to serialize objects into, or consume a large number of\nbytes, will greatly slow down the computation.\nOften, this will be the first thing you should tune to optimize a Spark application.\nSpark aims to strike a balance between convenience (allowing you to work with any Java type\nin your operations) and performance. It provides two serialization libraries:\n\n* [Java serialization](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Serializable.html):\n  By default, Spark serializes objects using Java's `ObjectOutputStream` framework, and can work\n  with any class you create that implements\n  [`java.io.Serializable`](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Serializable.html).\n  You can also control the performance of your serialization more closely by extending\n  [`java.io.Externalizable`](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Externalizable.html).\n  Java serialization is flexible but often quite slow, and leads to large\n  serialized formats for many classes.\n* [Kryo serialization](https://github.com/EsotericSoftware/kryo): Spark can also use\n  the Kryo library (version 4) to serialize objects more quickly. Kryo is significantly\n  faster and more compact than Java serialization (often as much as 10x), but does not support all\n  `Serializable` types and requires you to *register* the classes you'll use in the program in",
+    "label": "supported",
+    "reason": "The source explicitly states Kryo version 4 is significantly faster and more compact, often up to 10x."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-11",
+    "question": "Is there something faster than the default Java serializer in Spark, and what is the catch?",
+    "sentence": "The catch is that Kryo does not support all `Serializable` types and requires you to register the classes you'll use in the program in advance for best performance [D1].",
+    "source": "[D1] Spark: Tuning Spark / Data Serialization\nSerialization plays an important role in the performance of any distributed application.\nFormats that are slow to serialize objects into, or consume a large number of\nbytes, will greatly slow down the computation.\nOften, this will be the first thing you should tune to optimize a Spark application.\nSpark aims to strike a balance between convenience (allowing you to work with any Java type\nin your operations) and performance. It provides two serialization libraries:\n\n* [Java serialization](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Serializable.html):\n  By default, Spark serializes objects using Java's `ObjectOutputStream` framework, and can work\n  with any class you create that implements\n  [`java.io.Serializable`](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Serializable.html).\n  You can also control the performance of your serialization more closely by extending\n  [`java.io.Externalizable`](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Externalizable.html).\n  Java serialization is flexible but often quite slow, and leads to large\n  serialized formats for many classes.\n* [Kryo serialization](https://github.com/EsotericSoftware/kryo): Spark can also use\n  the Kryo library (version 4) to serialize objects more quickly. Kryo is significantly\n  faster and more compact than Java serialization (often as much as 10x), but does not support all\n  `Serializable` types and requires you to *register* the classes you'll use in the program in",
+    "label": "supported",
+    "reason": "Source explicitly states both Kryo limitations: incomplete Serializable support and required class registration."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-11",
+    "question": "Is there something faster than the default Java serializer in Spark, and what is the catch?",
+    "sentence": "In fact, this custom registration requirement is the only reason Kryo is not the default, though it is recommended for any network-intensive application [D2].",
+    "source": "[D2] Spark: Tuning Spark / Data Serialization\nmore compact than Java serialization (often as much as 10x), but does not support all\n  `Serializable` types and requires you to *register* the classes you'll use in the program in advance\n  for best performance.\n\nYou can switch to using Kryo by initializing your job with a SparkConf\nand calling `conf.set(\"spark.serializer\", \"org.apache.spark.serializer.KryoSerializer\")`.\nThis setting configures the serializer used for not only shuffling data between worker\nnodes but also when serializing RDDs to disk.  The only reason Kryo is not the default is because of the custom\nregistration requirement, but we recommend trying it in any network-intensive application.\nSince Spark 2.0.0, we internally use Kryo serializer when shuffling RDDs with simple types, arrays of simple types, or string type.\n\nSpark automatically includes Kryo serializers for the many commonly-used core Scala classes covered\nin the AllScalaRegistrar from the [Twitter chill](https://github.com/twitter/chill) library.\n\nTo register your own custom classes with Kryo, use the `registerKryoClasses` method.\n\n```scala\nval conf = new SparkConf().setMaster(...).setAppName(...)\nconf.registerKryoClasses(Array(classOf[MyClass1], classOf[MyClass2]))\nval sc = new SparkContext(conf)\n```\n\nThe [Kryo documentation](https://github.com/EsotericSoftware/kryo) describes more advanced\nregistration options, such as adding custom serialization code.\n\nIf your",
+    "label": "supported",
+    "reason": "Source explicitly states both the registration requirement rationale and recommendation for network-intensive applications."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-12",
+    "question": "What changes about where my driver runs between client and cluster deploy mode?",
+    "sentence": "In `client` mode, the submitter launches the driver outside of the cluster, while in `cluster` mode, the framework launches the driver inside of the cluster [D3].",
+    "source": "[D3] Spark: Cluster Mode Overview / Glossary\nThe following table summarizes terms you'll see used to refer to cluster concepts:\n\n| Term | Meaning |\n|---|---|\n| Application | User program built on Spark. Consists of a driver program and executors on the cluster. |\n| Application jar | A jar containing the user's Spark application. In some cases users will want to create an \"uber jar\" containing their application along with its dependencies. The user's jar should never include Hadoop or Spark libraries, however, these will be added at runtime. |\n| Driver program | The process running the main() function of the application and creating the SparkContext |\n| Cluster manager | An external service for acquiring resources on the cluster (e.g. standalone manager, YARN, Kubernetes) |\n| Deploy mode | Distinguishes where the driver process runs. In \"cluster\" mode, the framework launches the driver inside of the cluster. In \"client\" mode, the submitter launches the driver outside of the cluster. |\n| Worker node | Any node that can run application code in the cluster |\n| Executor | A process launched for an",
+    "label": "supported",
+    "reason": "The source explicitly states both driver locations and their respective launchers for client and cluster modes."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-12",
+    "question": "What changes about where my driver runs between client and cluster deploy mode?",
+    "sentence": "On YARN specifically, in `cluster` mode the driver runs inside an application master process managed by YARN on the cluster and the client can go away after initiating the application, whereas in `client` mode the driver runs in the client process and the application master is only used for requesting resources from YARN [D2].",
+    "source": "[D2] Spark: Running Spark on YARN / Launching Spark on YARN\nbe used to launch Spark applications on YARN. In `cluster` mode, the Spark driver runs inside an application master process which is managed by YARN on the cluster, and the client can go away after initiating the application. In `client` mode, the driver runs in the client process, and the application master is only used for requesting resources from YARN.\n\nUnlike other cluster managers supported by Spark in which the master's address is specified in the `--master`\nparameter, in YARN mode the ResourceManager's address is picked up from the Hadoop configuration.\nThus, the `--master` parameter is `yarn`.\n\nTo launch a Spark application in `cluster` mode:\n\n    $ ./bin/spark-submit --class path.to.your.Class --master yarn --deploy-mode cluster [options] <app jar> [app options]\n\nFor example:\n\n    $ ./bin/spark-submit --class org.apache.spark.examples.SparkPi \\\n        --master yarn \\\n        --deploy-mode cluster \\\n        --driver-memory 4g \\\n        --executor-memory 2g \\\n        --executor-cores 1 \\\n        --queue thequeue \\\n        examples/jars/spark-examples*.jar \\\n        10\n\nThe above starts a YARN client program which starts the default Application Master. Then SparkPi will be run as a child thread of Application Master. The client will periodically poll the Application Master for",
+    "label": "supported",
+    "reason": "The source explicitly states both driver locations and each mode's application master behavior."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-13",
+    "question": "Our Spark app holds on to idle executors all night. Can it hand them back?",
+    "sentence": "Yes \u2014 with dynamic resource allocation, Spark removes an executor once it has been idle for more than `spark.dynamicAllocation.executorIdleTimeout` seconds [D1].",
+    "source": "[D1] Spark: Job Scheduling / Scheduling Across Applications > Dynamic Resource Allocation > Resource Allocation Policy > Remove Policy\nThe policy for removing executors is much simpler. A Spark application removes an executor when\nit has been idle for more than `spark.dynamicAllocation.executorIdleTimeout` seconds. Note that,\nunder most circumstances, this condition is mutually exclusive with the request condition, in that\nan executor should not be idle if there are still pending tasks to be scheduled.",
+    "label": "supported",
+    "reason": "The source directly states that Spark removes executors idle longer than spark.dynamicAllocation.executorIdleTimeout seconds."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-13",
+    "question": "Our Spark app holds on to idle executors all night. Can it hand them back?",
+    "sentence": "Note, however, that by default executors containing cached data are never removed, though you can change this with `spark.dynamicAllocation.cachedExecutorIdleTimeout` [D2].",
+    "source": "[D2] Spark: Job Scheduling / Scheduling Across Applications > Dynamic Resource Allocation > Graceful Decommission of Executors\nin which case the shuffle files written by that executor must be recomputed unnecessarily.\n\nThe solution for preserving shuffle files is to use an external shuffle service, also introduced\nin Spark 1.2. This service refers to a long-running process that runs on each node of your cluster\nindependently of your Spark applications and their executors. If the service is enabled, Spark\nexecutors will fetch shuffle files from the service instead of from each other. This means any\nshuffle state written by an executor may continue to be served beyond the executor's lifetime.\n\nIn addition to writing shuffle files, executors also cache data either on disk or in memory.\nWhen an executor is removed, however, all cached data will no longer be accessible.  To mitigate this,\nby default executors containing cached data are never removed.  You can configure this behavior with\n`spark.dynamicAllocation.cachedExecutorIdleTimeout`. When set `spark.shuffle.service.fetch.rdd.enabled`\nto `true`, Spark can use ExternalShuffleService for fetching disk persisted RDD blocks. In case of \ndynamic allocation if this feature is enabled executors having only disk persisted blocks are considered\nidle after `spark.dynamicAllocation.executorIdleTimeout` and will be",
+    "label": "supported",
+    "reason": "The source explicitly states both the default behavior and the configuration property for changing it."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-13",
+    "question": "Our Spark app holds on to idle executors all night. Can it hand them back?",
+    "sentence": "If `spark.shuffle.service.fetch.rdd.enabled` is set to `true`, executors holding only disk-persisted blocks are also considered idle after the timeout and will be released accordingly [D2].",
+    "source": "[D2] Spark: Job Scheduling / Scheduling Across Applications > Dynamic Resource Allocation > Graceful Decommission of Executors\nin which case the shuffle files written by that executor must be recomputed unnecessarily.\n\nThe solution for preserving shuffle files is to use an external shuffle service, also introduced\nin Spark 1.2. This service refers to a long-running process that runs on each node of your cluster\nindependently of your Spark applications and their executors. If the service is enabled, Spark\nexecutors will fetch shuffle files from the service instead of from each other. This means any\nshuffle state written by an executor may continue to be served beyond the executor's lifetime.\n\nIn addition to writing shuffle files, executors also cache data either on disk or in memory.\nWhen an executor is removed, however, all cached data will no longer be accessible.  To mitigate this,\nby default executors containing cached data are never removed.  You can configure this behavior with\n`spark.dynamicAllocation.cachedExecutorIdleTimeout`. When set `spark.shuffle.service.fetch.rdd.enabled`\nto `true`, Spark can use ExternalShuffleService for fetching disk persisted RDD blocks. In case of \ndynamic allocation if this feature is enabled executors having only disk persisted blocks are considered\nidle after `spark.dynamicAllocation.executorIdleTimeout` and will be",
+    "label": "supported",
+    "reason": "Source states disk-persisted-only executors become idle after the timeout when this feature is enabled."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-14",
+    "question": "My Parquet folders have files with different columns. Will Spark combine them, and is that on by default?",
+    "sentence": "Yes, Spark's Parquet data source can automatically detect files with different but mutually compatible schemas and merge the schemas of all those files [D1].",
+    "source": "[D1] Spark: Parquet Files / Schema Merging\nLike Protocol Buffer, Avro, and Thrift, Parquet also supports schema evolution. Users can start with\na simple schema, and gradually add more columns to the schema as needed. In this way, users may end\nup with multiple Parquet files with different but mutually compatible schemas. The Parquet data\nsource is now able to automatically detect this case and merge schemas of all these files.\n\nSince schema merging is a relatively expensive operation, and is not a necessity in most cases, we\nturned it off by default starting from 1.5.0. You may enable it by\n\n1. setting data source option `mergeSchema` to `true` when reading Parquet files (as shown in the\n   examples below), or\n2. setting the global SQL option `spark.sql.parquet.mergeSchema` to `true`.",
+    "label": "supported",
+    "reason": "The source explicitly states Spark automatically detects compatible Parquet schemas and merges them."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-14",
+    "question": "My Parquet folders have files with different columns. Will Spark combine them, and is that on by default?",
+    "sentence": "However, schema merging is relatively expensive and not needed in most cases, so it has been turned off by default since Spark 1.5.0 [D1].",
+    "source": "[D1] Spark: Parquet Files / Schema Merging\nLike Protocol Buffer, Avro, and Thrift, Parquet also supports schema evolution. Users can start with\na simple schema, and gradually add more columns to the schema as needed. In this way, users may end\nup with multiple Parquet files with different but mutually compatible schemas. The Parquet data\nsource is now able to automatically detect this case and merge schemas of all these files.\n\nSince schema merging is a relatively expensive operation, and is not a necessity in most cases, we\nturned it off by default starting from 1.5.0. You may enable it by\n\n1. setting data source option `mergeSchema` to `true` when reading Parquet files (as shown in the\n   examples below), or\n2. setting the global SQL option `spark.sql.parquet.mergeSchema` to `true`.",
+    "label": "supported",
+    "reason": "The source explicitly states merging is expensive, usually unnecessary, and disabled by default starting from Spark 1.5.0."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-14",
+    "question": "My Parquet folders have files with different columns. Will Spark combine them, and is that on by default?",
+    "sentence": "You can enable it by setting the data source option `mergeSchema` to `true` when reading Parquet files, or by setting the global SQL option `spark.sql.parquet.mergeSchema` to `true` [D1].",
+    "source": "[D1] Spark: Parquet Files / Schema Merging\nLike Protocol Buffer, Avro, and Thrift, Parquet also supports schema evolution. Users can start with\na simple schema, and gradually add more columns to the schema as needed. In this way, users may end\nup with multiple Parquet files with different but mutually compatible schemas. The Parquet data\nsource is now able to automatically detect this case and merge schemas of all these files.\n\nSince schema merging is a relatively expensive operation, and is not a necessity in most cases, we\nturned it off by default starting from 1.5.0. You may enable it by\n\n1. setting data source option `mergeSchema` to `true` when reading Parquet files (as shown in the\n   examples below), or\n2. setting the global SQL option `spark.sql.parquet.mergeSchema` to `true`.",
+    "label": "supported",
+    "reason": "The source explicitly lists both options for enabling Parquet schema merging."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-14",
+    "question": "My Parquet folders have files with different columns. Will Spark combine them, and is that on by default?",
+    "sentence": "When `spark.sql.parquet.mergeSchema` is false (the default), the schema is instead picked from the summary file or a random data file if no summary file is available [D4].",
+    "source": "[D4] Spark: Parquet Files / Data Source Option > Configuration\noptimization when set to true. | 1.2.0 |\n| `spark.sql.parquet.aggregatePushdown` | false | If true, aggregates will be pushed down to Parquet for optimization. Support MIN, MAX and COUNT as aggregate expression. For MIN/MAX, support boolean, integer, float and date type. For COUNT, support all data types. If statistics is missing from any Parquet file footer, exception would be thrown. | 3.3.0 |\n| `spark.sql.hive.convertMetastoreParquet` | true | When set to false, Spark SQL will use the Hive SerDe for parquet tables instead of the built in support. | 1.1.1 |\n| `spark.sql.parquet.mergeSchema` | false | When true, the Parquet data source merges schemas collected from all data files, otherwise the schema is picked from the summary file or a random data file if no summary file is available. | 1.5.0 |\n| `spark.sql.parquet.respectSummaryFiles` | false | When true, we make assumption that all part-files of Parquet are consistent with summary files and we will ignore them when merging schema. Otherwise, if this is false, which is the default, we will merge all part-files. This should be considered as expert-only",
+    "label": "supported",
+    "reason": "The source explicitly states this fallback behavior and lists false as the default."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-15",
+    "question": "For Iceberg updates from Spark, what is the difference between copy-on-write and merge-on-read?",
+    "sentence": "For Iceberg update commands, the table property `write.update.mode` selects between copy-on-write and merge-on-read, with copy-on-write as the default and merge-on-read available for v2 tables and above [D5].",
+    "source": "[D5] Iceberg: Configuration / Configuration > Table properties > Write properties\ndata files                                                                                                                                                                                                                       |\n| write.metadata.path                                 | table location + /metadata  | Base location for metadata files                                                                                                                                                                                                                   |\n| write.delete.mode                                   | copy-on-write               | Mode used for delete commands: copy-on-write or merge-on-read (v2 and above)                                                                                                                                                                       |\n| write.delete.isolation-level                        | serializable                | Isolation level for delete commands: serializable or snapshot                                                                                                                                                                                      |\n| write.update.mode                                   | copy-on-write               | Mode used for update commands: copy-on-write or merge-on-read (v2 and above)                                                                                                                                                                       |\n| write.update.isolation-level                        | serializable                | Isolation level for update commands: serializable or snapshot                                                                                                                                                                                      |\n| write.merge.mode                                    | copy-on-write               | Mode used for merge commands: copy-on-write or merge-on-read (v2 and above)                                                                                                                                                                        |\n| write.merge.isolation-level                         | serializable                | Isolation level for merge commands: serializable or snapshot                                                                                                                                                                                       |\n| write.delete.granularity                            | partition                   | Controls the granularity of generated delete files: partition or file                                                                                                                                                                              |\n\nNotes:\n\n1. Available metrics modes:\n   - none: No metrics are persisted\n   - counts: Only count metrics are persisted (value_counts, null_value_counts, nan_value_counts).\n   - truncate(length): Persists counts plus truncated bounds (lower_bounds, upper_bounds). Truncation applies only to string and binary types; all other types are stored as-is.\n   - full: Persists all metrics, including full lower_bounds and upper_bounds.",
+    "label": "supported",
+    "reason": "Source confirms write.update.mode controls update commands, defaults to copy-on-write, and supports merge-on-read for v2 and above."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-15",
+    "question": "For Iceberg updates from Spark, what is the difference between copy-on-write and merge-on-read?",
+    "sentence": "The difference is in how unmodified rows are handled: in copy-on-write mode, unmodified rows are copied (rewritten), whereas in merge-on-read the count of copied rows is 0 [D2].",
+    "source": "[D2] Iceberg: Writes / Spark Writes > Writing with SQL > `UPDATE` > Snapshot summary\nAfter an `UPDATE` commit, the snapshot summary may include the following fields. Each value is the string form of a non-negative count. A field is omitted when the value is unknown (e.g., not reported by Spark).\n\nInfo:\n    Only available in Spark 4.2 and higher.\n\n| Field                               | Description                                                                              |\n|-------------------------------------|------------------------------------------------------------------------------------------|\n| **`spark.update.num-updated-rows`** | Number of rows updated                                                                   |\n| **`spark.update.num-copied-rows`**  | Number of unmodified rows copied (rewritten in copy-on-write mode; `0` in merge-on-read) |",
+    "label": "supported",
+    "reason": "Source states unmodified rows are rewritten in copy-on-write and copied-row count is zero in merge-on-read."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-18",
+    "question": "Can we turn an existing Hive table into an Iceberg one without copying all its data?",
+    "sentence": "In-place metadata migration preserves the existing data files while incorporating Iceberg metadata on top of them, which is faster and eliminates the need for data duplication [D4].",
+    "source": "[D4] Iceberg: Overview / Table Migration > Migration Approaches\nThere are two methods for executing table migration: full data migration and in-place metadata migration.\n\nFull data migration involves copying all data files from the source table to the new Iceberg table. This method makes the new table fully isolated from the source table, but is slower and doubles the space.\nIn practice, users can use operations like Create-Table-As-Select, INSERT, and Change-Data-Capture pipelines to perform such migration.\n\nIn-place metadata migration preserves the existing data files while incorporating Iceberg metadata on top of them.\nThis method is not only faster but also eliminates the need for data duplication. However, the new table and the source table are not fully isolated. In other words, if any processes vacuum data files from the source table, the new table will also be affected.\n\nIn this doc, we will describe more about in-place metadata migration.\n\n![In-Place Metadata Migration](assets/images/iceberg-in-place-metadata-migration.png)\n\nApache Iceberg supports the in-place metadata migration approach, which includes three important actions: **Snapshot Table**, **Migrate Table**, and **Add Files**.",
+    "label": "supported",
+    "reason": "Source explicitly states this method preserves data files, adds Iceberg metadata, is faster, and avoids duplication."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-18",
+    "question": "Can we turn an existing Hive table into an Iceberg one without copying all its data?",
+    "sentence": "Iceberg supports three migration actions for this: Snapshot Table, Migrate Table, and Add Files [D1].",
+    "source": "[D1] Iceberg: Hive Migration / Hive Table Migration\nApache Hive supports ORC, Parquet, and Avro file formats that could be migrated to Iceberg.\nWhen migrating data to an Iceberg table, which provides versioning and transactional updates, only the most recent data files need to be migrated.\n\nIceberg supports all three migration actions: Snapshot Table, Migrate Table, and Add Files for migrating from Hive tables to Iceberg tables. Since Hive tables do not maintain snapshots,\nthe migration process essentially involves creating a new Iceberg table with the existing schema and committing all data files across all partitions to the new Iceberg table.\nAfter the initial migration, any new data files are added to the new Iceberg table using the Add Files action.",
+    "label": "supported",
+    "reason": "Source explicitly lists Snapshot Table, Migrate Table, and Add Files as Iceberg\u2019s three Hive migration actions."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-19",
+    "question": "Failed jobs left files that no Iceberg snapshot points to. What is the safe way to delete them?",
+    "sentence": "To clean up these \"orphan\" files left by failed tasks or jobs, use the `deleteOrphanFiles` action, e.g. `SparkActions.get().deleteOrphanFiles(table).execute()` [D3].",
+    "source": "[D3] Iceberg: Maintenance / Maintenance > Recommended Maintenance > Delete orphan files\nIn Spark and other distributed processing engines, task or job failures can leave files that are not referenced by table metadata, and in some cases normal snapshot expiration may not be able to determine a file is no longer needed and delete it.\n\nTo clean up these \"orphan\" files under a table location, use the `deleteOrphanFiles` action.\n\n```java\nTable table = ...\nSparkActions\n    .get()\n    .deleteOrphanFiles(table)\n    .execute();\n```\n\nSee the DeleteOrphanFiles Javadoc to see more configuration options.\n\nThis action may take a long time to finish if you have lots of files in data and metadata directories. It is recommended to execute this periodically, but you may not need to execute this often.\n\nInfo:\n    It is dangerous to remove orphan files with a retention interval shorter than the time expected for any write to complete because it\n    might corrupt the table if in-progress files are considered orphaned and are deleted. The default interval is 3 days.\n\nInfo:\n    Iceberg uses the string representations of paths when determining which files need to be removed. On some file systems,\n    the path can change over",
+    "label": "supported",
+    "reason": "Source recommends deleteOrphanFiles for failure-created orphan files and provides this exact SparkActions example."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-19",
+    "question": "Failed jobs left files that no Iceberg snapshot points to. What is the safe way to delete them?",
+    "sentence": "It is dangerous to remove orphan files with a retention interval shorter than the time expected for any write to complete, because deleting in-progress files could corrupt the table; the default interval is 3 days [D3].",
+    "source": "[D3] Iceberg: Maintenance / Maintenance > Recommended Maintenance > Delete orphan files\nIn Spark and other distributed processing engines, task or job failures can leave files that are not referenced by table metadata, and in some cases normal snapshot expiration may not be able to determine a file is no longer needed and delete it.\n\nTo clean up these \"orphan\" files under a table location, use the `deleteOrphanFiles` action.\n\n```java\nTable table = ...\nSparkActions\n    .get()\n    .deleteOrphanFiles(table)\n    .execute();\n```\n\nSee the DeleteOrphanFiles Javadoc to see more configuration options.\n\nThis action may take a long time to finish if you have lots of files in data and metadata directories. It is recommended to execute this periodically, but you may not need to execute this often.\n\nInfo:\n    It is dangerous to remove orphan files with a retention interval shorter than the time expected for any write to complete because it\n    might corrupt the table if in-progress files are considered orphaned and are deleted. The default interval is 3 days.\n\nInfo:\n    Iceberg uses the string representations of paths when determining which files need to be removed. On some file systems,\n    the path can change over",
+    "label": "supported",
+    "reason": "The source states this exact danger, corruption risk, and three-day default retention interval."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-19",
+    "question": "Failed jobs left files that no Iceberg snapshot points to. What is the safe way to delete them?",
+    "sentence": "It is recommended to execute this periodically, though you may not need to run it often [D3].",
+    "source": "[D3] Iceberg: Maintenance / Maintenance > Recommended Maintenance > Delete orphan files\nIn Spark and other distributed processing engines, task or job failures can leave files that are not referenced by table metadata, and in some cases normal snapshot expiration may not be able to determine a file is no longer needed and delete it.\n\nTo clean up these \"orphan\" files under a table location, use the `deleteOrphanFiles` action.\n\n```java\nTable table = ...\nSparkActions\n    .get()\n    .deleteOrphanFiles(table)\n    .execute();\n```\n\nSee the DeleteOrphanFiles Javadoc to see more configuration options.\n\nThis action may take a long time to finish if you have lots of files in data and metadata directories. It is recommended to execute this periodically, but you may not need to execute this often.\n\nInfo:\n    It is dangerous to remove orphan files with a retention interval shorter than the time expected for any write to complete because it\n    might corrupt the table if in-progress files are considered orphaned and are deleted. The default interval is 3 days.\n\nInfo:\n    Iceberg uses the string representations of paths when determining which files need to be removed. On some file systems,\n    the path can change over",
+    "label": "supported",
+    "reason": "The source explicitly recommends periodic execution while noting it may not need to run often."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-20",
+    "question": "What does Trino do when a join needs more memory than the node has?",
+    "sentence": "When a join approaches the memory limit, Trino's spill-to-disk mechanism spills a subset of the build table's partitions to disk, along with rows from the other table that fall into those same partitions, and afterward reads the spilled partitions back one-by-one to finish the join [D3].",
+    "source": "[D3] Trino: Spill to disk / Spill to disk > Supported operations > Joins\nDuring the join operation, one of the tables being joined is stored in memory.\nThis table is called the build table. The rows from the other table stream\nthrough and are passed onto the next operation, if they match rows in the build\ntable. The most memory-intensive part of the join is this build table.\n\nWhen the task concurrency is greater than one, the build table is partitioned.\nThe number of partitions is equal to the value of the `task.concurrency`\nconfiguration parameter (see properties-task).\n\nWhen the build table is partitioned, the spill-to-disk mechanism can decrease\nthe peak memory usage needed by the join operation. When a query approaches the\nmemory limit, a subset of the partitions of the build table gets spilled to disk,\nalong with rows from the other table that fall into those same partitions. The\nnumber of partitions, that get spilled, influences the amount of disk space needed.\n\nAfterward, the spilled partitions are read back one-by-one to finish the join\noperation.\n\nWith this mechanism, the peak memory used by the join operator can be decreased\nto the",
+    "label": "supported",
+    "reason": "Source directly describes spilling build-table partitions and matching rows, then rereading partitions individually to complete the join."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-20",
+    "question": "What does Trino do when a join needs more memory than the node has?",
+    "sentence": "More generally, by default Trino kills queries whose memory exceeds `query_max_memory` or `query_max_memory_per_node`, but with revocable memory the query runner spills intermediate data from memory to disk and continues processing later [D4].",
+    "source": "[D4] Trino: Spill to disk / Spill to disk > Memory management and spill\nBy default, Trino kills queries, if the memory requested by the query execution\nexceeds session properties `query_max_memory` or\n`query_max_memory_per_node`. This mechanism ensures fairness in allocation\nof memory to queries, and prevents deadlock caused by memory allocation.\nIt is efficient when there is a lot of small queries in the cluster, but\nleads to killing large queries that don't stay within the limits.\n\nTo overcome this inefficiency, the concept of revocable memory was introduced. A\nquery can request memory that does not count toward the limits, but this memory\ncan be revoked by the memory manager at any time. When memory is revoked, the\nquery runner spills intermediate data from memory to disk and continues to\nprocess it later.\n\nIn practice, when the cluster is idle, and all memory is available, a memory\nintensive query may use all the memory in the cluster. On the other hand,\nwhen the cluster does not have much free memory, the same query may be forced to\nuse disk as storage for intermediate data. A query that is forced to spill to\ndisk may have",
+    "label": "supported",
+    "reason": "The source directly states both default query killing and spilling intermediate data to disk with revocable memory."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-21",
+    "question": "How do I stop one team's queries from using the whole Trino cluster?",
+    "sentence": "Use resource groups to limit that team's queries: assign them to a group with a `hardConcurrencyLimit` for maximum running queries, a `softMemoryLimit` (an absolute value like `1GB` or a percentage of the cluster's memory) after which new queries become queued, and a `maxQueued` limit so new queries are rejected once the queue is full [D4].",
+    "source": "[D4] Trino: Resource groups / Resource groups > Resource group properties\n- `name` (required): name of the group. May be a template (see below).\n\n- `maxQueued` (required): maximum number of queued queries. Once this limit is reached\n  new queries are rejected.\n\n- `softConcurrencyLimit` (optional): number of concurrently running queries after which\n  new queries will only run if all peer resource groups below their soft limits are ineligible\n  or if all eligible peers are above soft limits.\n\n- `hardConcurrencyLimit` (required): maximum number of running queries.\n\n- `softMemoryLimit` (optional): maximum amount of distributed memory this\n  group may use, before new queries become queued. May be specified as\n  an absolute value (i.e. `1GB`) or as a percentage (i.e. `10%`) of the cluster's memory.\n\n- `softCpuLimit` (optional): maximum amount of CPU time this\n  group may use in a period (see `cpuQuotaPeriod`), before a penalty is applied to\n  the maximum number of running queries. `hardCpuLimit` must also be specified.\n\n- `hardCpuLimit` (optional): maximum amount of CPU time this\n  group may use in a period.\n\n- `hardPhysicalDataScanLimit` (optional): maximum amount of data this\n  group can scan in a period before new queries become queued. Must be specified",
+    "label": "supported",
+    "reason": "The source directly defines all three limits and their stated effects."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-21",
+    "question": "How do I stop one team's queries from using the whole Trino cluster?",
+    "sentence": "You can also cap their CPU usage with `softCpuLimit` and `hardCpuLimit`, and limit data scanned with `hardPhysicalDataScanLimit` [D4].",
+    "source": "[D4] Trino: Resource groups / Resource groups > Resource group properties\n- `name` (required): name of the group. May be a template (see below).\n\n- `maxQueued` (required): maximum number of queued queries. Once this limit is reached\n  new queries are rejected.\n\n- `softConcurrencyLimit` (optional): number of concurrently running queries after which\n  new queries will only run if all peer resource groups below their soft limits are ineligible\n  or if all eligible peers are above soft limits.\n\n- `hardConcurrencyLimit` (required): maximum number of running queries.\n\n- `softMemoryLimit` (optional): maximum amount of distributed memory this\n  group may use, before new queries become queued. May be specified as\n  an absolute value (i.e. `1GB`) or as a percentage (i.e. `10%`) of the cluster's memory.\n\n- `softCpuLimit` (optional): maximum amount of CPU time this\n  group may use in a period (see `cpuQuotaPeriod`), before a penalty is applied to\n  the maximum number of running queries. `hardCpuLimit` must also be specified.\n\n- `hardCpuLimit` (optional): maximum amount of CPU time this\n  group may use in a period.\n\n- `hardPhysicalDataScanLimit` (optional): maximum amount of data this\n  group can scan in a period before new queries become queued. Must be specified",
+    "label": "supported",
+    "reason": "Source describes CPU-time limits and a data-scan limit that queues new queries."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-22",
+    "question": "Trino picks a bad join order for our tables. What information might it be missing?",
+    "sentence": "Trino's cost-based join enumeration relies on optimizer statistics provided by connectors to estimate the costs of different join orders [D1].",
+    "source": "[D1] Trino: Cost-based optimizations / Cost-based optimizations > Join enumeration\nThe order in which joins are executed in a query can have a significant impact\non the query's performance. The aspect of join ordering that has the largest\nimpact on performance is the size of the data being processed and transferred\nover the network. If a join which produces a lot of data is performed early in\nthe query's execution, then subsequent stages need to process large amounts of\ndata for longer than necessary, increasing the time and resources needed for\nprocessing the query.\n\nWith cost-based join enumeration, Trino uses /optimizer/statistics\nprovided by connectors to estimate the costs for different join orders and\nautomatically picks the join order with the lowest computed costs.\n\nThe join enumeration strategy is governed by the `join_reordering_strategy`\nsession property, with the\n`optimizer.join-reordering-strategy` configuration property providing the\ndefault value.\n\nThe possible values are:\n\n- `AUTOMATIC` (default) - enable full automatic join enumeration\n- `ELIMINATE_CROSS_JOINS` - eliminate unnecessary cross joins\n- `NONE` - purely syntactic join order\n\nIf you are using `AUTOMATIC` join enumeration and statistics are not\navailable or a cost can not be computed for",
+    "label": "supported",
+    "reason": "The source explicitly states that cost-based join enumeration uses connector-provided optimizer statistics to estimate join-order costs."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-22",
+    "question": "Trino picks a bad join order for our tables. What information might it be missing?",
+    "sentence": "If you are using `AUTOMATIC` join enumeration and statistics are not available, or a cost cannot be computed for any other reason, Trino falls back to the `ELIMINATE_CROSS_JOINS` strategy instead [D5].",
+    "source": "[D5] Trino: Cost-based optimizations / Cost-based optimizations > Join enumeration\nunnecessary cross joins\n- `NONE` - purely syntactic join order\n\nIf you are using `AUTOMATIC` join enumeration and statistics are not\navailable or a cost can not be computed for any other reason, the\n`ELIMINATE_CROSS_JOINS` strategy is used instead.",
+    "label": "supported",
+    "reason": "The source explicitly states this fallback for AUTOMATIC enumeration when statistics are unavailable or costs cannot be computed."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-23",
+    "question": "How does Trino skip reading fact table rows that a selective dimension filter would throw away anyway?",
+    "sentence": "Trino uses dynamic filtering: it collects candidate values for the join condition from the processed dimension table on the right (build) side of the join, and the runtime predicates generated from this collection are pushed into the local table scan on the left (fact) side of the join running on the same worker [D1].",
+    "source": "[D1] Trino: Dynamic filtering / Dynamic filtering\nDynamic filtering optimizations significantly improve the performance of queries\nwith selective joins by avoiding reading of data that would be filtered by join condition.\n\nConsider the following query which captures a common pattern of a fact table `store_sales`\njoined with a filtered dimension table `date_dim`:\n\n> SELECT count(\\*)\n> FROM store_sales\n> JOIN date_dim ON store_sales.ss_sold_date_sk = date_dim.d_date_sk\n> WHERE d_following_holiday='Y' AND d_year = 2000;\n\nWithout dynamic filtering, Trino pushes predicates for the dimension table to the\ntable scan on `date_dim`, and it scans all the data in the fact table since there\nare no filters on `store_sales` in the query. The join operator ends up throwing away\nmost of the probe-side rows as the join criteria is highly selective.\n\nWhen dynamic filtering is enabled, Trino collects candidate values for join condition\nfrom the processed dimension table on the right side of join. In the case of broadcast joins,\nthe runtime predicates generated from this collection are pushed into the local table scan\non the left side of the join running on the same worker.\n\nAdditionally, these runtime predicates are",
+    "label": "supported",
+    "reason": "Source describes collecting dimension-side join values and pushing resulting runtime predicates into the same worker\u2019s left-side fact-table scan."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-23",
+    "question": "How does Trino skip reading fact table rows that a selective dimension filter would throw away anyway?",
+    "sentence": "This avoids reading data that would otherwise be filtered by the join condition, since without dynamic filtering the join operator would throw away most of the probe-side rows anyway [D1].",
+    "source": "[D1] Trino: Dynamic filtering / Dynamic filtering\nDynamic filtering optimizations significantly improve the performance of queries\nwith selective joins by avoiding reading of data that would be filtered by join condition.\n\nConsider the following query which captures a common pattern of a fact table `store_sales`\njoined with a filtered dimension table `date_dim`:\n\n> SELECT count(\\*)\n> FROM store_sales\n> JOIN date_dim ON store_sales.ss_sold_date_sk = date_dim.d_date_sk\n> WHERE d_following_holiday='Y' AND d_year = 2000;\n\nWithout dynamic filtering, Trino pushes predicates for the dimension table to the\ntable scan on `date_dim`, and it scans all the data in the fact table since there\nare no filters on `store_sales` in the query. The join operator ends up throwing away\nmost of the probe-side rows as the join criteria is highly selective.\n\nWhen dynamic filtering is enabled, Trino collects candidate values for join condition\nfrom the processed dimension table on the right side of join. In the case of broadcast joins,\nthe runtime predicates generated from this collection are pushed into the local table scan\non the left side of the join running on the same worker.\n\nAdditionally, these runtime predicates are",
+    "label": "supported",
+    "reason": "Source explicitly states dynamic filtering avoids such reads and, without it, most probe-side rows are discarded."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-23",
+    "question": "How does Trino skip reading fact table rows that a selective dimension filter would throw away anyway?",
+    "sentence": "For this to work, the smaller dimension table must be chosen as the join's build side, which the cost-based optimizer can do automatically using connector-provided table statistics [D3].",
+    "source": "[D3] Trino: Dynamic filtering / Dynamic filtering > Dynamic filter collection thresholds\nIn order for dynamic filtering to work, the smaller dimension table\nneeds to be chosen as a join\u2019s build side. The cost-based optimizer can automatically\ndo this using table statistics provided by connectors. Therefore, it is recommended\nto keep table statistics up to date and rely on the\nCBO to correctly choose the smaller table on the build side of join.\n\nCollection of values of the join key columns from the build side for\ndynamic filtering may incur additional CPU overhead during query execution.\nTherefore, to limit the overhead of collecting dynamic filters\nto the cases where the join operator is likely to be selective,\nTrino defines thresholds on the size of dynamic filters collected from build side tasks.\n\nLimits on the size of dynamic filters can be configured using the configuration\nproperties\n`dynamic-filtering.max-distinct-values-per-driver`,\n`dynamic-filtering.max-size-per-driver` ,\n`dynamic-filtering.range-row-limit-per-driver`,\n`dynamic-filtering.partitioned.max-distinct-values-per-driver`,\n`dynamic-filtering.partitioned.max-size-per-driver` and\n`dynamic-filtering.partitioned.range-row-limit-per-driver`.\n\nThe `dynamic-filtering.*` limits are applied\nwhen dynamic filters are collected before build side is partitioned on join\nkeys (when broadcast join is chosen or when fault-tolerant execution is enabled).\nThe `dynamic-filtering.partitioned.*` limits are applied when dynamic filters\nare collected",
+    "label": "supported",
+    "reason": "The source directly states both the build-side requirement and the optimizer\u2019s automatic use of connector-provided statistics."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-24",
+    "question": "How do I take a Trino worker out of service without killing the queries running on it?",
+    "sentence": "Use Trino's graceful shutdown API, which is available exclusively on workers and ensures they terminate without affecting running queries, given a sufficient grace period [D2].",
+    "source": "[D2] Trino: Graceful shutdown / Graceful shutdown\nTrino has a graceful shutdown API that can be used exclusively on workers in\norder to ensure that they terminate without affecting running queries, given a\nsufficient grace period.\n\nYou can invoke the API with a HTTP PUT request:\n\n```bash\n# When using no authorization:\ncurl -v -X PUT -d '\"SHUTTING_DOWN\"' -H 'Content-type: application/json' -H 'X-Trino-User: authorizeduser' \\\n    http://worker:8081/v1/info/state\n\n# Or when using basic auth:\ncurl -v -X PUT -d '\"SHUTTING_DOWN\"' -H 'Content-type: application/json' -u 'authorizeduser:password' \\\n    https://worker/v1/info/state\n```\n\nA successful invocation is logged with a `Shutdown requested` message at\n`INFO` level in the worker server log.\n\nKeep the following aspects in mind:\n\n- If your cluster is secure, you need to provide a basic-authorization header,\n  or satisfy whatever other security you have enabled.\n- If you have TLS/HTTPS enabled, you have to ensure the worker certificate is\n  CA signed, or trusted by the server calling the shut down endpoint.\n  Otherwise, you can make the call `--insecure`, but that isn't recommended.\n- The `default` /security/built-in-system-access-control does not allow\n  graceful shutdowns. You can use the `allow-all` system access control,\n  configure system",
+    "label": "supported",
+    "reason": "Source explicitly describes the worker-only graceful shutdown API and its effect with sufficient grace."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-24",
+    "question": "How do I take a Trino worker out of service without killing the queries running on it?",
+    "sentence": "Invoke it with an HTTP PUT request sending `\"SHUTTING_DOWN\"` to the worker's `/v1/info/state` endpoint, for example `curl -v -X PUT -d '\"SHUTTING_DOWN\"' -H 'Content-type: application/json' -H 'X-Trino-User: authorizeduser' http://worker:8081/v1/info/state` [D2].",
+    "source": "[D2] Trino: Graceful shutdown / Graceful shutdown\nTrino has a graceful shutdown API that can be used exclusively on workers in\norder to ensure that they terminate without affecting running queries, given a\nsufficient grace period.\n\nYou can invoke the API with a HTTP PUT request:\n\n```bash\n# When using no authorization:\ncurl -v -X PUT -d '\"SHUTTING_DOWN\"' -H 'Content-type: application/json' -H 'X-Trino-User: authorizeduser' \\\n    http://worker:8081/v1/info/state\n\n# Or when using basic auth:\ncurl -v -X PUT -d '\"SHUTTING_DOWN\"' -H 'Content-type: application/json' -u 'authorizeduser:password' \\\n    https://worker/v1/info/state\n```\n\nA successful invocation is logged with a `Shutdown requested` message at\n`INFO` level in the worker server log.\n\nKeep the following aspects in mind:\n\n- If your cluster is secure, you need to provide a basic-authorization header,\n  or satisfy whatever other security you have enabled.\n- If you have TLS/HTTPS enabled, you have to ensure the worker certificate is\n  CA signed, or trusted by the server calling the shut down endpoint.\n  Otherwise, you can make the call `--insecure`, but that isn't recommended.\n- The `default` /security/built-in-system-access-control does not allow\n  graceful shutdowns. You can use the `allow-all` system access control,\n  configure system",
+    "label": "supported",
+    "reason": "The source explicitly provides this PUT request and curl example for the worker endpoint."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-24",
+    "question": "How do I take a Trino worker out of service without killing the queries running on it?",
+    "sentence": "A successful invocation is logged with a `Shutdown requested` message at `INFO` level in the worker server log [D2].",
+    "source": "[D2] Trino: Graceful shutdown / Graceful shutdown\nTrino has a graceful shutdown API that can be used exclusively on workers in\norder to ensure that they terminate without affecting running queries, given a\nsufficient grace period.\n\nYou can invoke the API with a HTTP PUT request:\n\n```bash\n# When using no authorization:\ncurl -v -X PUT -d '\"SHUTTING_DOWN\"' -H 'Content-type: application/json' -H 'X-Trino-User: authorizeduser' \\\n    http://worker:8081/v1/info/state\n\n# Or when using basic auth:\ncurl -v -X PUT -d '\"SHUTTING_DOWN\"' -H 'Content-type: application/json' -u 'authorizeduser:password' \\\n    https://worker/v1/info/state\n```\n\nA successful invocation is logged with a `Shutdown requested` message at\n`INFO` level in the worker server log.\n\nKeep the following aspects in mind:\n\n- If your cluster is secure, you need to provide a basic-authorization header,\n  or satisfy whatever other security you have enabled.\n- If you have TLS/HTTPS enabled, you have to ensure the worker certificate is\n  CA signed, or trusted by the server calling the shut down endpoint.\n  Otherwise, you can make the call `--insecure`, but that isn't recommended.\n- The `default` /security/built-in-system-access-control does not allow\n  graceful shutdowns. You can use the `allow-all` system access control,\n  configure system",
+    "label": "supported",
+    "reason": "The source explicitly states this exact logging behavior."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-24",
+    "question": "How do I take a Trino worker out of service without killing the queries running on it?",
+    "sentence": "Keep in mind that if your cluster is secure you must provide appropriate authorization, and the default built-in system access control does not allow graceful shutdowns [D2].",
+    "source": "[D2] Trino: Graceful shutdown / Graceful shutdown\nTrino has a graceful shutdown API that can be used exclusively on workers in\norder to ensure that they terminate without affecting running queries, given a\nsufficient grace period.\n\nYou can invoke the API with a HTTP PUT request:\n\n```bash\n# When using no authorization:\ncurl -v -X PUT -d '\"SHUTTING_DOWN\"' -H 'Content-type: application/json' -H 'X-Trino-User: authorizeduser' \\\n    http://worker:8081/v1/info/state\n\n# Or when using basic auth:\ncurl -v -X PUT -d '\"SHUTTING_DOWN\"' -H 'Content-type: application/json' -u 'authorizeduser:password' \\\n    https://worker/v1/info/state\n```\n\nA successful invocation is logged with a `Shutdown requested` message at\n`INFO` level in the worker server log.\n\nKeep the following aspects in mind:\n\n- If your cluster is secure, you need to provide a basic-authorization header,\n  or satisfy whatever other security you have enabled.\n- If you have TLS/HTTPS enabled, you have to ensure the worker certificate is\n  CA signed, or trusted by the server calling the shut down endpoint.\n  Otherwise, you can make the call `--insecure`, but that isn't recommended.\n- The `default` /security/built-in-system-access-control does not allow\n  graceful shutdowns. You can use the `allow-all` system access control,\n  configure system",
+    "label": "supported",
+    "reason": "The source explicitly states both requirements for secure clusters and the default access-control restriction."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-25",
+    "question": "How can I tell from a Trino plan whether a filter was handed to the source database?",
+    "sentence": "You can check the `EXPLAIN` plan of the query: if predicate pushdown for a specific clause is successful, the plan does not include a `ScanFilterProject` operation for that clause [D3].",
+    "source": "[D3] Trino: Pushdown / Pushdown > Predicate pushdown\nPredicate pushdown optimizes row-based filtering. It uses the inferred filter,\ntypically resulting from a condition in a `WHERE` clause to omit unnecessary\nrows. The processing is pushed down to the data source by the connector and then\nprocessed by the data source.\n\nIf predicate pushdown for a specific clause is successful, the `EXPLAIN` plan\nfor the query does not include a `ScanFilterProject` operation for that\nclause.",
+    "label": "supported",
+    "reason": "Source explicitly states successful predicate pushdown means EXPLAIN omits ScanFilterProject for that clause."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-25",
+    "question": "How can I tell from a Trino plan whether a filter was handed to the source database?",
+    "sentence": "This works because the filtering is pushed down to the data source by the connector and processed there, rather than by Trino [D3].",
+    "source": "[D3] Trino: Pushdown / Pushdown > Predicate pushdown\nPredicate pushdown optimizes row-based filtering. It uses the inferred filter,\ntypically resulting from a condition in a `WHERE` clause to omit unnecessary\nrows. The processing is pushed down to the data source by the connector and then\nprocessed by the data source.\n\nIf predicate pushdown for a specific clause is successful, the `EXPLAIN` plan\nfor the query does not include a `ScanFilterProject` operation for that\nclause.",
+    "label": "supported",
+    "reason": "Source says the connector pushes filtering to the data source, which processes it."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-26",
+    "question": "What is the difference between a stage, a task and a split in Trino?",
+    "sentence": "Stages are what the coordinator uses to model a distributed query plan, organized in a hierarchy resembling a tree with a root stage aggregating output from other stages, but stages themselves don't run on Trino workers [D2].",
+    "source": "[D2] Trino: Trino concepts / Trino concepts > Query execution model > Stage\nWhen Trino executes a query, it does so by breaking up the execution\ninto a hierarchy of stages. For example, if Trino needs to aggregate\ndata from one billion rows stored in Hive, it does so by creating a\nroot stage to aggregate the output of several other stages, all of\nwhich are designed to implement different sections of a distributed\nquery plan.\n\nThe hierarchy of stages that comprises a query resembles a tree.\nEvery query has a root stage, which is responsible for aggregating\nthe output from other stages. Stages are what the coordinator uses to\nmodel a distributed query plan, but stages themselves don't run on\nTrino workers.",
+    "label": "supported",
+    "reason": "Source explicitly describes tree hierarchy, root aggregation, coordinator modeling, and stages not running on workers."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-26",
+    "question": "What is the difference between a stage, a task and a split in Trino?",
+    "sentence": "A stage is instead implemented as a series of tasks distributed over a network of Trino workers, which are the \"work horse\" of the architecture, acting upon or processing splits [D1].",
+    "source": "[D1] Trino: Trino concepts / Trino concepts > Query execution model > Task\nAs mentioned in the previous section, stages model a particular\nsection of a distributed query plan, but stages themselves don't\nexecute on Trino workers. To understand how a stage is executed,\nyou need to understand that a stage is implemented as a series of\ntasks distributed over a network of Trino workers.\n\nTasks are the \"work horse\" in the Trino architecture as a distributed\nquery plan is deconstructed into a series of stages, which are then\ntranslated to tasks, which then act upon or process splits. A Trino\ntask has inputs and outputs, and just as a stage can be executed in\nparallel by a series of tasks, a task is executing in parallel with a\nseries of drivers.",
+    "label": "supported",
+    "reason": "Source explicitly states stages comprise distributed tasks, called the architecture\u2019s workhorse, that act upon or process splits."
+  },
+  {
+    "split": "interim",
+    "question_id": "docs-26",
+    "question": "What is the difference between a stage, a task and a split in Trino?",
+    "sentence": "Splits are sections of a larger data set that tasks operate on, with the lowest-level stages retrieving data via splits from connectors, while the coordinator tracks which machines run which tasks and which tasks process which splits [D3].",
+    "source": "[D3] Trino: Trino concepts / Trino concepts > Query execution model > Split\nTasks operate on splits, which are sections of a larger data\nset. Stages at the lowest level of a distributed query plan retrieve\ndata via splits from connectors, and intermediate stages at a higher\nlevel of a distributed query plan retrieve data from other stages.\n\nWhen Trino is scheduling a query, the coordinator queries a\nconnector for a list of all splits that are available for a table.\nThe coordinator keeps track of which machines are running which tasks,\nand what splits are being processed by which tasks.",
+    "label": "supported",
+    "reason": "The source explicitly states all these relationships and the coordinator\u2019s tracking responsibilities."
+  },
+  {
+    "split": "interim",
+    "question_id": "hybrid-02",
+    "question": "How many customers live in each region, and what does Trino's ANALYZE collect that would help queries on that table?",
+    "sentence": "Customers per region: East has 132, North has 156, South has 106, and West has 106 [S1].",
+    "source": "[S1] region | customer_count\nEast | 132\nNorth | 156\nSouth | 106\nWest | 106\n\nQuery that produced S1: SELECT \"region\", COUNT(*) AS \"customer_count\" FROM \"customers\" GROUP BY \"region\" ORDER BY \"region\" LIMIT 201",
+    "label": "supported",
+    "reason": "Source lists exactly these customer counts for East, North, South, and West."
+  },
+  {
+    "split": "interim",
+    "question_id": "hybrid-02",
+    "question": "How many customers live in each region, and what does Trino's ANALYZE collect that would help queries on that table?",
+    "sentence": "Trino's ANALYZE command initializes statistics collection, which gathers the table's row count plus, for each column, the data size, nulls fraction, distinct value count, low value, and high value [D3].",
+    "source": "[D3] Trino: Table statistics / Table statistics > Available statistics\nThe following statistics are available in Trino:\n\n- For a table:\n\n  - **row count**: the total number of rows in the table\n\n- For each column in a table:\n\n  - **data size**: the size of the data that needs to be read\n  - **nulls fraction**: the fraction of null values\n  - **distinct value count**: the number of distinct values\n  - **low value**: the smallest value in the column\n  - **high value**: the largest value in the column\n\nThe set of statistics available for a particular query depends on the connector\nbeing used and can also vary by table. For example, the\nHive connector does not currently provide statistics on data size.\n\nTable statistics can be displayed via the Trino SQL interface using the\n[](/sql/show-stats) command.\n\nDepending on the connector support, table statistics are updated by Trino when\nexecuting data management statements like `INSERT`,\n`UPDATE`, or `DELETE`. For example, the Delta Lake\nconnector, the Hive connector, and\nthe Iceberg connector all support table statistics\nmanagement from Trino. \n\nYou can also initialize statistics collection with the [](/sql/analyze) command.\nThis is needed when",
+    "label": "supported",
+    "reason": "Source lists these table and column statistics and states that ANALYZE initializes statistics collection."
+  },
+  {
+    "split": "interim",
+    "question_id": "hybrid-02",
+    "question": "How many customers live in each region, and what does Trino's ANALYZE collect that would help queries on that table?",
+    "sentence": "These statistics help queries on the table, though the set available depends on the connector and can vary by table [D3].",
+    "source": "[D3] Trino: Table statistics / Table statistics > Available statistics\nThe following statistics are available in Trino:\n\n- For a table:\n\n  - **row count**: the total number of rows in the table\n\n- For each column in a table:\n\n  - **data size**: the size of the data that needs to be read\n  - **nulls fraction**: the fraction of null values\n  - **distinct value count**: the number of distinct values\n  - **low value**: the smallest value in the column\n  - **high value**: the largest value in the column\n\nThe set of statistics available for a particular query depends on the connector\nbeing used and can also vary by table. For example, the\nHive connector does not currently provide statistics on data size.\n\nTable statistics can be displayed via the Trino SQL interface using the\n[](/sql/show-stats) command.\n\nDepending on the connector support, table statistics are updated by Trino when\nexecuting data management statements like `INSERT`,\n`UPDATE`, or `DELETE`. For example, the Delta Lake\nconnector, the Hive connector, and\nthe Iceberg connector all support table statistics\nmanagement from Trino. \n\nYou can also initialize statistics collection with the [](/sql/analyze) command.\nThis is needed when",
+    "label": "partial",
+    "reason": "Connector and table variability are supported, but the source does not state that these statistics help queries."
+  },
+  {
+    "split": "interim",
+    "question_id": "hybrid-03",
+    "question": "How many order lines point to an order that does not exist, and how does Spark treat rows with no match in a left join?",
+    "sentence": "There are 0 order lines pointing to an order that does not exist [S1].",
+    "source": "[S1] orphan_order_lines\n0\n\nQuery that produced S1: SELECT COUNT(*) AS \"orphan_order_lines\" FROM \"order_items\" AS \"oi\" LEFT JOIN \"orders\" AS \"o\" ON \"oi\".\"order_id\" = \"o\".\"order_id\" WHERE \"o\".\"order_id\" IS NULL LIMIT 201",
+    "label": "supported",
+    "reason": "The query result explicitly reports orphan_order_lines as 0."
+  },
+  {
+    "split": "interim",
+    "question_id": "hybrid-03",
+    "question": "How many order lines point to an order that does not exist, and how does Spark treat rows with no match in a left join?",
+    "sentence": "In a left join, Spark returns all values from the left relation and the matched values from the right relation, or appends NULL if there is no match [D1].",
+    "source": "[D1] Spark: JOIN / Join Types > **Left Join**\nA left join returns all values from the left relation and the matched values from the right relation, or appends NULL if there is no match. It is also referred to as a left outer join.\n\n**Syntax:**\n\n`relation LEFT [ OUTER ] JOIN relation [ join_criteria ]`",
+    "label": "supported",
+    "reason": "Source explicitly states left joins return left values, matched right values, or NULL without matches."
+  },
+  {
+    "split": "interim",
+    "question_id": "hybrid-04",
+    "question": "How many orders were cancelled in 2025, and how would I delete such rows from an Iceberg table in Spark?",
+    "sentence": "There were 215 cancelled orders in 2025 [S1].",
+    "source": "[S1] cancelled_orders_2025\n215\n\nQuery that produced S1: SELECT COUNT(*) AS \"cancelled_orders_2025\" FROM \"orders\" WHERE \"status\" = 'cancelled' AND EXTRACT(YEAR FROM \"order_date\") = 2025 LIMIT 201",
+    "label": "supported",
+    "reason": "The source explicitly reports 215 cancelled orders in 2025."
+  },
+  {
+    "split": "interim",
+    "question_id": "hybrid-04",
+    "question": "How many orders were cancelled in 2025, and how would I delete such rows from an Iceberg table in Spark?",
+    "sentence": "To remove such rows from an Iceberg table in Spark, you can use a `DELETE FROM` query with a filter that matches the rows to delete, for example `DELETE FROM prod.db.orders WHERE ...` [D1].",
+    "source": "[D1] Iceberg: Writes / Spark Writes > Writing with SQL > `DELETE FROM`\nSpark supports `DELETE FROM` queries to remove data from tables.\n\nDelete queries accept a filter to match rows to delete.\n\n```sql\nDELETE FROM prod.db.table\nWHERE ts >= '2020-05-01 00:00:00' and ts < '2020-06-01 00:00:00'\n\nDELETE FROM prod.db.all_events\nWHERE session_time < (SELECT min(session_time) FROM prod.db.good_events)\n\nDELETE FROM prod.db.orders AS t1\nWHERE EXISTS (SELECT oid FROM prod.db.returned_orders WHERE t1.oid = oid)\n```\n\nIf the delete filter matches entire partitions of the table, Iceberg will perform a metadata-only delete. If the filter matches individual rows of a table, then Iceberg will rewrite only the affected data files.",
+    "label": "supported",
+    "reason": "Source explicitly states Spark supports DELETE FROM with filters and provides an orders-table deletion example."
+  },
+  {
+    "split": "interim",
+    "question_id": "hybrid-04",
+    "question": "How many orders were cancelled in 2025, and how would I delete such rows from an Iceberg table in Spark?",
+    "sentence": "If the delete filter matches entire partitions, Iceberg performs a metadata-only delete, while if it matches individual rows, Iceberg rewrites only the affected data files [D1].",
+    "source": "[D1] Iceberg: Writes / Spark Writes > Writing with SQL > `DELETE FROM`\nSpark supports `DELETE FROM` queries to remove data from tables.\n\nDelete queries accept a filter to match rows to delete.\n\n```sql\nDELETE FROM prod.db.table\nWHERE ts >= '2020-05-01 00:00:00' and ts < '2020-06-01 00:00:00'\n\nDELETE FROM prod.db.all_events\nWHERE session_time < (SELECT min(session_time) FROM prod.db.good_events)\n\nDELETE FROM prod.db.orders AS t1\nWHERE EXISTS (SELECT oid FROM prod.db.returned_orders WHERE t1.oid = oid)\n```\n\nIf the delete filter matches entire partitions of the table, Iceberg will perform a metadata-only delete. If the filter matches individual rows of a table, then Iceberg will rewrite only the affected data files.",
+    "label": "supported",
+    "reason": "The source explicitly states both partition-level metadata-only deletes and row-level rewrites of affected data files."
+  },
+  {
+    "split": "interim",
+    "question_id": "sql-01",
+    "question": "What was our total revenue in 2025?",
+    "sentence": "Our total revenue in 2025 was 763,352.719 [S1].",
+    "source": "[S1] total_revenue\n763352.719\n\nQuery that produced S1: SELECT SUM(\"oi\".\"quantity\" * \"oi\".\"unit_price\" * (1 - \"oi\".\"discount\")) AS \"total_revenue\" FROM \"order_items\" AS \"oi\" JOIN \"orders\" AS \"o\" ON \"o\".\"order_id\" = \"oi\".\"order_id\" WHERE \"o\".\"status\" = 'completed' AND EXTRACT(YEAR FROM \"o\".\"order_date\") = 2025 LIMIT 201",
+    "label": "supported",
+    "reason": "Source reports total_revenue 763352.719 for completed orders in 2025, matching the stated amount."
+  },
+  {
+    "split": "interim",
+    "question_id": "sql-02",
+    "question": "Which five products have brought in the most money across both years?",
+    "sentence": "The five products with the highest revenue across both years are the Premium Tablet (272722.0295), Classic Jacket (124843.5105), Premium Jacket (90611.47), Premium Backpack (72733.914), and Classic Tablet (66011.76) [S1].",
+    "source": "[S1] product_id | product_name | revenue\n4 | Premium Tablet | 272722.0295\n21 | Classic Jacket | 124843.5105\n22 | Premium Jacket | 90611.47\n56 | Premium Backpack | 72733.914\n3 | Classic Tablet | 66011.76\n\nQuery that produced S1: SELECT \"p\".\"product_id\", \"p\".\"product_name\", SUM(\"oi\".\"quantity\" * \"oi\".\"unit_price\" * (1 - \"oi\".\"discount\")) AS \"revenue\" FROM \"order_items\" AS \"oi\" JOIN \"orders\" AS \"o\" ON \"o\".\"order_id\" = \"oi\".\"order_id\" JOIN \"products\" AS \"p\" ON \"p\".\"product_id\" = \"oi\".\"product_id\" WHERE \"o\".\"status\" = 'completed' GROUP BY \"p\".\"product_id\", \"p\".\"product_name\" ORDER BY \"revenue\" DESC, \"p\".\"product_id\" LIMIT 5",
+    "label": "supported",
+    "reason": "Source lists exactly these five highest-revenue products with matching revenue figures."
+  },
+  {
+    "split": "interim",
+    "question_id": "sql-04",
+    "question": "Do we sell more online or in physical stores, going by revenue?",
+    "sentence": "Physical stores generate more revenue: in-store sales total 885,459.79, while online sales total 324,300.17 [S1].",
+    "source": "[S1] channel | revenue\nin_store | 885459.79\nonline | 324300.17\n\nQuery that produced S1: SELECT \"s\".\"channel\", SUM(\"oi\".\"quantity\" * \"oi\".\"unit_price\" * (1 - \"oi\".\"discount\")) AS \"revenue\" FROM \"orders\" AS \"o\" JOIN \"order_items\" AS \"oi\" ON \"oi\".\"order_id\" = \"o\".\"order_id\" JOIN \"stores\" AS \"s\" ON \"s\".\"store_id\" = \"o\".\"store_id\" WHERE \"o\".\"status\" = 'completed' GROUP BY \"s\".\"channel\" ORDER BY \"revenue\" DESC LIMIT 201",
+    "label": "supported",
+    "reason": "Source lists in-store revenue at 885,459.79 and online at 324,300.17, so physical stores generate more."
+  },
+  {
+    "split": "interim",
+    "question_id": "sql-05",
+    "question": "how many ordres got cancelled in 2025?",
+    "sentence": "215 orders were cancelled [S1].",
+    "source": "[S1] cancelled_orders\n215\n\nQuery that produced S1: SELECT COUNT(*) AS \"cancelled_orders\" FROM \"orders\" WHERE \"status\" = 'cancelled' AND EXTRACT(YEAR FROM \"order_date\") = 2025 LIMIT 201",
+    "label": "supported",
+    "reason": "The source directly reports 215 cancelled orders for 2025."
+  },
+  {
+    "split": "interim",
+    "question_id": "sql-06",
+    "question": "Who are our ten most frequent buyers by number of completed orders?",
+    "sentence": "The ten most frequent buyers by completed orders are Diego Haddad (86), Hugo Garcia (83), Tara Kowalski (78), Ada Lindgren (77), Jonas Dubois (77), Ada Garcia (76), Quinn Dubois (69), Sami Patel (66), Grace Rossi (56), and Rosa Silva (56) [S1].",
+    "source": "[S1] customer_id | full_name | completed_orders\n204 | Diego Haddad | 86\n95 | Hugo Garcia | 83\n389 | Tara Kowalski | 78\n297 | Ada Lindgren | 77\n299 | Jonas Dubois | 77\n496 | Ada Garcia | 76\n236 | Quinn Dubois | 69\n40 | Sami Patel | 66\n408 | Grace Rossi | 56\n495 | Rosa Silva | 56\n\nQuery that produced S1: SELECT \"c\".\"customer_id\", \"c\".\"full_name\", COUNT(\"o\".\"order_id\") AS \"completed_orders\" FROM \"customers\" AS \"c\" JOIN \"orders\" AS \"o\" ON \"o\".\"customer_id\" = \"c\".\"customer_id\" WHERE \"o\".\"status\" = 'completed' GROUP BY \"c\".\"customer_id\", \"c\".\"full_name\" ORDER BY \"completed_orders\" DESC, \"c\".\"customer_id\" LIMIT 10",
+    "label": "supported",
+    "reason": "The source lists exactly these ten buyers, in this order, with matching completed-order counts."
+  },
+  {
+    "split": "interim",
+    "question_id": "sql-07",
+    "question": "For each product category, what share of the order lines in completed orders was sent back?",
+    "sentence": "Clothing had a return share of about 0.0725, Electronics about 0.0601, Grocery about 0.0622, Home about 0.0511, Sports about 0.0597, and Toys about 0.0532 [S1].",
+    "source": "[S1] category | return_share\nClothing | 0.07251908396946564\nElectronics | 0.06010230179028133\nGrocery | 0.062220694396699895\nHome | 0.051094890510948905\nSports | 0.05966162065894924\nToys | 0.053246753246753244\n\nQuery that produced S1: WITH \"completed_lines\" AS (SELECT \"oi\".\"order_item_id\", \"p\".\"category\" FROM \"order_items\" AS \"oi\" JOIN \"orders\" AS \"o\" ON \"o\".\"order_id\" = \"oi\".\"order_id\" JOIN \"products\" AS \"p\" ON \"p\".\"product_id\" = \"oi\".\"product_id\" WHERE \"o\".\"status\" = 'completed') SELECT \"category\", COUNT(\"r\".\"return_id\") * 1.0 / COUNT(*) AS \"return_share\" FROM \"completed_lines\" AS \"cl\" LEFT JOIN \"returns\" AS \"r\" ON \"r\".\"order_item_id\" = \"cl\".\"order_item_id\" GROUP BY \"category\" ORDER BY \"category\" LIMIT 201",
+    "label": "supported",
+    "reason": "All six category return shares match the source values when rounded to four decimal places."
+  },
+  {
+    "split": "interim",
+    "question_id": "sql-08",
+    "question": "What is the average value of a completed order for each customer segment?",
+    "sentence": "The average order value is 272.410325008109 for the consumer segment, 268.6158666134185 for the corporate segment, and 250.64024285714285 for the small business segment [S1].",
+    "source": "[S1] segment | avg_order_value\nconsumer | 272.410325008109\ncorporate | 268.6158666134185\nsmall_business | 250.64024285714285\n\nQuery that produced S1: SELECT \"c\".\"segment\", AVG(\"o\".\"order_total\") AS \"avg_order_value\" FROM (SELECT \"o\".\"order_id\", \"o\".\"customer_id\", SUM(\"oi\".\"quantity\" * \"oi\".\"unit_price\" * (1 - \"oi\".\"discount\")) AS \"order_total\" FROM \"orders\" AS \"o\" JOIN \"order_items\" AS \"oi\" ON \"oi\".\"order_id\" = \"o\".\"order_id\" WHERE \"o\".\"status\" = 'completed' GROUP BY \"o\".\"order_id\", \"o\".\"customer_id\") AS \"o\" JOIN \"customers\" AS \"c\" ON \"c\".\"customer_id\" = \"o\".\"customer_id\" GROUP BY \"c\".\"segment\" LIMIT 201",
+    "label": "supported",
+    "reason": "The source lists exactly these average order values for all three customer segments."
+  },
+  {
+    "split": "interim",
+    "question_id": "sql-09",
+    "question": "How many registered customers have never placed any order at all?",
+    "sentence": "There are 2 registered customers who have never placed any order [S1].",
+    "source": "[S1] customers_without_orders\n2\n\nQuery that produced S1: SELECT COUNT(*) AS \"customers_without_orders\" FROM \"customers\" AS \"c\" LEFT JOIN \"orders\" AS \"o\" ON \"c\".\"customer_id\" = \"o\".\"customer_id\" WHERE \"o\".\"order_id\" IS NULL LIMIT 201",
+    "label": "supported",
+    "reason": "The query result explicitly reports 2 customers without orders."
+  }
+]

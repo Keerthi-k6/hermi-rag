@@ -19,13 +19,13 @@ from typing import Any
 import httpx
 
 TOPICS = [
-    "Kafka",
-    "Raft",
-    "change data capture",
-    "a data lakehouse",
-    "feature stores",
-    "idempotency",
-    "sharding",
+    "a broadcast join",
+    "adaptive query execution",
+    "hidden partitioning in Iceberg",
+    "snapshot expiry in Iceberg",
+    "predicate pushdown in Trino",
+    "dynamic filtering in Trino",
+    "spill to disk",
 ]
 MEASURES = ["revenue", "number of orders", "number of customers"]
 GROUPS = ["category", "region", "store", "month"]
@@ -48,6 +48,7 @@ def percentile(values: list[float], q: float) -> float | None:
 
 async def stage(client: httpx.AsyncClient, mode: str, users: int, seconds: float) -> dict[str, Any]:
     latencies: list[float] = []
+    refused: list[bool] = []
     outcomes: Counter[str] = Counter()
     numbers = iter(range(10**9))
     end = time.perf_counter() + seconds
@@ -57,13 +58,15 @@ async def stage(client: httpx.AsyncClient, mode: str, users: int, seconds: float
             started = time.perf_counter()
             try:
                 body = {"question": question(next(numbers)), "mode": mode}
-                status = (await client.post("/api/chat", json=body)).status_code
+                response = await client.post("/api/chat", json=body)
+                status = response.status_code
             except httpx.HTTPError as error:
                 outcomes[type(error).__name__] += 1
                 continue
             outcomes[str(status)] += 1
             if status == 200:
                 latencies.append((time.perf_counter() - started) * 1000)
+                refused.append(response.json()["refused"])
             else:
                 await asyncio.sleep(0.5)  # a polite client backs off
 
@@ -77,6 +80,7 @@ async def stage(client: httpx.AsyncClient, mode: str, users: int, seconds: float
         "p50_ms": percentile(latencies, 50),
         "p95_ms": percentile(latencies, 95),
         "p99_ms": percentile(latencies, 99),
+        "refused": sum(refused),
         "outcomes": dict(outcomes),
     }
 
@@ -102,7 +106,7 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def render(report: dict[str, Any]) -> str:
-    llm = "**mock** LLM, so no model time is included" if report["is_mock"] else "real LLM"
+    llm = "**mock** LLM, so no model time is included" if report["is_mock"] else "real model"
     lines = [
         f"# Load test: {report['label']}",
         "",
@@ -112,13 +116,14 @@ def render(report: dict[str, Any]) -> str:
         f"- LLM: {llm}",
         f"- Load generator and server share one machine; {report['seconds_per_stage']} s per stage",
         "",
-        "| Mode | Users | Answered/s | p50 ms | p95 ms | p99 ms | Responses |",
-        "|---|---:|---:|---:|---:|---:|---|",
+        "| Mode | Users | Replies/s | p50 ms | p95 ms | p99 ms | Refused | Responses |",
+        "|---|---:|---:|---:|---:|---:|---:|---|",
     ]
     for s in report["stages"]:
         times = " | ".join("-" if s[k] is None else f"{s[k]:.0f}" for k in ("p50_ms", "p95_ms", "p99_ms"))
         outcomes = ", ".join(f"{name}: {count}" for name, count in sorted(s["outcomes"].items()))
-        lines.append(f"| {s['mode']} | {s['users']} | {s['answered_per_s']:.1f} | {times} | {outcomes} |")
+        rate = f"{s['answered_per_s']:.1f}"
+        lines.append(f"| {s['mode']} | {s['users']} | {rate} | {times} | {s['refused']} | {outcomes} |")
     return "\n".join(lines) + "\n"
 
 

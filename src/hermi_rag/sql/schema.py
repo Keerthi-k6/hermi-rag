@@ -5,6 +5,7 @@ The data described here is synthetic; see `generate.py`.
 
 from __future__ import annotations
 
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 
 REGIONS = ("North", "South", "East", "West")
@@ -124,10 +125,9 @@ def _describe_table(table: Table) -> str:
     return "\n".join([f"{table.name}: {table.description}", *map(_describe_column, table.columns)])
 
 
-SCHEMA_PROMPT = "\n\n".join(
+_INTRO = "Synthetic retail data in DuckDB. Only these tables and columns exist:"
+_NOTES = "\n\n".join(
     [
-        "Synthetic retail data in DuckDB. Only these tables and columns exist:",
-        *map(_describe_table, TABLES),
         "Revenue is SUM("
         + REVENUE_EXPRESSION
         + ") over order_items, joined to orders, for orders with status = 'completed' only. "
@@ -138,3 +138,18 @@ SCHEMA_PROMPT = "\n\n".join(
         "order_date), not DATE_PART. An outer LIMIT must be a whole number.",
     ]
 )
+SCHEMA_PROMPT = "\n\n".join([_INTRO, *map(_describe_table, TABLES), _NOTES])
+
+
+def linked_schema(selected: Mapping[str, Collection[str]]) -> str:
+    """Describe only the selected tables and columns. Keys are always kept, because joins need them.
+
+    Returns the whole schema when nothing valid was selected.
+    """
+    parts = []
+    for table in TABLES:
+        if table.name in selected:
+            wanted = set(selected[table.name])
+            columns = tuple(c for c in table.columns if c.name in wanted or c.name.endswith("_id"))
+            parts.append(_describe_table(Table(table.name, table.description, columns)))
+    return "\n\n".join([_INTRO, *parts, _NOTES]) if parts else SCHEMA_PROMPT

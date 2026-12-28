@@ -93,7 +93,7 @@ def test_mock_is_the_default() -> None:
 
 
 def test_real_provider_needs_a_key() -> None:
-    with pytest.raises(ValidationError, match="DRA_LLM_API_KEY"):
+    with pytest.raises(ValidationError, match="HERMI_LLM_API_KEY"):
         Settings(_env_file=None, llm_provider="openai", llm_model="m")
 
 

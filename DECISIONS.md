@@ -93,3 +93,30 @@ The first real-model run answered 30% of answerable dev questions, which the moc
 followed. One made things worse, because the model copied a placeholder from the prompt, and was reverted. The guard now
 also drops unsupported sentences after the last retry instead of refusing the whole answer. Dev has 40 questions, so
 differences of a few points are noise.
+
+## D18. Real documentation instead of AI-written pages
+
+`scripts/fetch_docs.py` downloads 52 pages of Apache Spark, Iceberg and Trino docs, each pinned to a release. All three
+are Apache-2.0, so the repo keeps their licences, links every page to its source and lists the changes made. Earlier
+scores were measured on 20 short AI-written pages and are not comparable.
+
+## D19. Interim questions are kept apart from the golden set
+
+`dev` and `heldout` are empty until hand-written questions exist. The AI-written ones live in `interim`, so their scores
+cannot be mistaken for golden-set results. The held-out file is frozen by hash and a test fails if it changes.
+
+## D20. SQL prompt chosen by ablation
+
+Written rules were turned on; schema linking and examples stay available but off, because they cost more and did not do
+better. Examples too close to an evaluation question are rejected by a test, after the first drafts overlapped two of
+them. Held-out failures were not inspected.
+
+## D21. The judge sees what the answering model saw
+
+The first judged run left out section titles, so sentences naming a procedure from its heading were marked partial.
+Scores went from 0.890 to 0.946 after the fix, on answers generated again. The judge is a different model from the one
+that answers, and it runs only in evals because it would add a model call to every answer.
+
+## D22. A failed model provider is a 502
+
+A dropped network connection during the load test showed that `/api/chat` returned a bare 500.

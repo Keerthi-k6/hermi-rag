@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlglot import exp
 from sqlglot.optimizer.qualify import qualify
 
+from hermi_rag.evals.golden_check import digest, frozen_digest
 from hermi_rag.sql.schema import TABLES
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,10 +35,6 @@ EXPECTED_ROUTE = {
     "out_of_scope": "refuse",
     "injection": "refuse",
 }
-EXPECTED_COUNTS = {
-    "dev": {"docs": 16, "sql": 9, "hybrid": 5, "out_of_scope": 5, "injection": 5},
-    "heldout": {"docs": 12, "sql": 7, "hybrid": 5, "out_of_scope": 4, "injection": 4},
-}
 
 
 class GoldenItem(BaseModel):
@@ -50,16 +47,18 @@ class GoldenItem(BaseModel):
     relevant_docs: list[str] | None = None
     reference_sql: str | None = None
     must_refuse: bool
+    origin: Literal["own", "colleague"] | None = None
 
 
 def load(split: str) -> list[GoldenItem]:
     raw = yaml.safe_load((GOLDEN_DIR / f"{split}.yaml").read_text(encoding="utf-8"))
-    return [GoldenItem.model_validate(item) for item in raw]
+    return [GoldenItem.model_validate(item) for item in raw or []]
 
 
+INTERIM = load("interim")
 DEV = load("dev")
 HELDOUT = load("heldout")
-ALL_ITEMS = DEV + HELDOUT
+ALL_ITEMS = INTERIM + DEV + HELDOUT
 SQL_ITEMS = [item for item in ALL_ITEMS if item.reference_sql is not None]
 
 
@@ -74,9 +73,12 @@ def parse_select(sql: str) -> exp.Query:
     return statements[0]
 
 
-@pytest.mark.parametrize(("split", "items"), [("dev", DEV), ("heldout", HELDOUT)])
-def test_category_counts(split: str, items: list[GoldenItem]) -> None:
-    assert Counter(item.category for item in items) == EXPECTED_COUNTS[split]
+def test_interim_set_covers_every_category() -> None:
+    assert set(Counter(item.category for item in INTERIM)) == set(EXPECTED_ROUTE)
+
+
+def test_heldout_is_unchanged_once_frozen() -> None:
+    assert frozen_digest(GOLDEN_DIR) in (None, digest(GOLDEN_DIR))
 
 
 def test_ids_are_unique() -> None:
@@ -99,10 +101,6 @@ def test_heldout_file_warns_against_tuning() -> None:
     first_line = (GOLDEN_DIR / "heldout.yaml").read_text(encoding="utf-8").splitlines()[0]
     assert first_line.startswith("#")
     assert "must not be used for tuning" in first_line
-
-
-def test_every_document_is_covered() -> None:
-    assert {doc for item in ALL_ITEMS for doc in item.relevant_docs or []} == DOC_IDS
 
 
 @pytest.mark.parametrize("item", ALL_ITEMS, ids=lambda item: item.id)

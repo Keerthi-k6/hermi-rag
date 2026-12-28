@@ -1,0 +1,262 @@
+claim,human_label,question,sentence,source
+41,,What does Trino do when a join needs more memory than the node has?,"More generally, by default Trino kills queries whose memory exceeds `query_max_memory` or `query_max_memory_per_node`, but with revocable memory the query runner spills intermediate data from memory to disk and continues processing later [D4].","[D4] Trino: Spill to disk / Spill to disk > Memory management and spill
+By default, Trino kills queries, if the memory requested by the query execution
+exceeds session properties `query_max_memory` or
+`query_max_memory_per_node`. This mechanism ensures fairness in allocation
+of memory to queries, and prevents deadlock caused by memory allocation.
+It is efficient when there is a lot of small queries in the cluster, but
+leads to killing large queries that don't stay within the limits.
+
+To overcome this inefficiency, the concept of revocable memory was introduced. A
+query can request memory that does not count toward the limits, but this memory
+can be revoked by the memory manager at any time. When memory is revoked, the
+query runner spills intermediate data from memory to disk and continues to
+process it later.
+
+In practice, when the cluster is idle, and all memory is available, a memory
+intensive query may use all the memory in the cluster. On the other hand,
+when the cluster does not have much free memory, the same query may be forced to
+use disk as storage for intermediate data. A query that is forced to spill to
+disk may have"
+19,,Spark reads our Postgres table over a single connection. How do I make it read in parallel?,"The `partitionColumn` must be a numeric, date, or timestamp column from the table, and note that `lowerBound` and `upperBound` are only used to decide the partition stride, not to filter rows, so all rows in the table will be partitioned and returned [D1].","[D1] Spark: JDBC To Other Databases / Data Source Option
+MSSQL Server does not accept temp table clauses in subqueries but it is possible to split such a query to `prepareQuery` and `query`: ` spark.read.format(""jdbc"") .option(""url"", jdbcUrl) .option(""prepareQuery"", ""(SELECT * INTO #TempTable FROM (SELECT * FROM tbl) t)"") .option(""query"", ""SELECT * FROM #TempTable"") .load() ` | read/write |
+| `driver` | (none) | The class name of the JDBC driver to use to connect to this URL. | read/write |
+| `partitionColumn, lowerBound, upperBound` | (none) | These options must all be specified if any of them is specified. In addition, `numPartitions` must be specified. They describe how to partition the table when reading in parallel from multiple workers. `partitionColumn` must be a numeric, date, or timestamp column from the table in question. Notice that `lowerBound` and `upperBound` are just used to decide the partition stride, not for filtering the rows in table. So all rows in the table will be partitioned and returned. This option applies only to reading. Example: ` spark.read.format(""jdbc"") .option(""url"", jdbcUrl) .option(""dbtable"", ""(select c1, c2 from t1) as subq"") .option(""partitionColumn"", ""c1"") .option(""lowerBound"", ""1"") .option(""upperBound"", ""100"") .option(""numPartitions"","
+50,,How do I take a Trino worker out of service without killing the queries running on it?,"Invoke it with an HTTP PUT request sending `""SHUTTING_DOWN""` to the worker's `/v1/info/state` endpoint, for example `curl -v -X PUT -d '""SHUTTING_DOWN""' -H 'Content-type: application/json' -H 'X-Trino-User: authorizeduser' http://worker:8081/v1/info/state` [D2].","[D2] Trino: Graceful shutdown / Graceful shutdown
+Trino has a graceful shutdown API that can be used exclusively on workers in
+order to ensure that they terminate without affecting running queries, given a
+sufficient grace period.
+
+You can invoke the API with a HTTP PUT request:
+
+```bash
+# When using no authorization:
+curl -v -X PUT -d '""SHUTTING_DOWN""' -H 'Content-type: application/json' -H 'X-Trino-User: authorizeduser' \
+    http://worker:8081/v1/info/state
+
+# Or when using basic auth:
+curl -v -X PUT -d '""SHUTTING_DOWN""' -H 'Content-type: application/json' -u 'authorizeduser:password' \
+    https://worker/v1/info/state
+```
+
+A successful invocation is logged with a `Shutdown requested` message at
+`INFO` level in the worker server log.
+
+Keep the following aspects in mind:
+
+- If your cluster is secure, you need to provide a basic-authorization header,
+  or satisfy whatever other security you have enabled.
+- If you have TLS/HTTPS enabled, you have to ensure the worker certificate is
+  CA signed, or trusted by the server calling the shut down endpoint.
+  Otherwise, you can make the call `--insecure`, but that isn't recommended.
+- The `default` /security/built-in-system-access-control does not allow
+  graceful shutdowns. You can use the `allow-all` system access control,
+  configure system"
+6,,Do people querying an Iceberg table have to know its partition layout to get fast scans?,"No — Iceberg uses hidden partitioning, so consumers don't need to know how the table is partitioned or add extra filters to their queries [D2].","[D2] Iceberg: Partitioning / Partitioning > What does Iceberg do differently?
+Other tables formats like Hive support partitioning, but Iceberg supports *hidden partitioning*.
+
+* Iceberg handles the tedious and error-prone task of producing partition values for rows in a table.
+* Iceberg avoids reading unnecessary partitions automatically. Consumers don't need to know how the table is partitioned and add extra filters to their queries.
+* Iceberg partition layouts can evolve as needed."
+9,,"A bad load just went into our Iceberg table. How do I put the table back to how it was before, from Spark?",You can roll the table back to a specific snapshot ID using the `rollback_to_snapshot` Spark procedure [D3].,"[D3] Iceberg: Procedures / Spark Procedures > Snapshot management > `rollback_to_snapshot`
+Roll back a table to a specific snapshot ID.
+
+To roll back to a specific time, use `rollback_to_timestamp`.
+
+Info:
+    This procedure invalidates all cached Spark plans that reference the affected table."
+68,,"Do we sell more online or in physical stores, going by revenue?","Physical stores generate more revenue: in-store sales total 885,459.79, while online sales total 324,300.17 [S1].","[S1] channel | revenue
+in_store | 885459.79
+online | 324300.17
+
+Query that produced S1: SELECT ""s"".""channel"", SUM(""oi"".""quantity"" * ""oi"".""unit_price"" * (1 - ""oi"".""discount"")) AS ""revenue"" FROM ""orders"" AS ""o"" JOIN ""order_items"" AS ""oi"" ON ""oi"".""order_id"" = ""o"".""order_id"" JOIN ""stores"" AS ""s"" ON ""s"".""store_id"" = ""o"".""store_id"" WHERE ""o"".""status"" = 'completed' GROUP BY ""s"".""channel"" ORDER BY ""revenue"" DESC LIMIT 201"
+12,,Why does comparing two empty values with = in a Spark WHERE clause never match?,"In Spark, the regular `EqualTo` (`=`) operator is not null-safe, so two `NULL` values are not considered equal by it, unlike the null-safe comparison used in set operations [D1].","[D1] Spark: NULL Semantics / Set Operators (UNION, INTERSECT, EXCEPT)
+`NULL` values are compared in a null-safe manner for equality in the context of
+set operations. That means when comparing rows, two `NULL` values are considered 
+equal unlike the regular `EqualTo`(`=`) operator.
+
+**Examples**"
+46,,How does Trino skip reading fact table rows that a selective dimension filter would throw away anyway?,"Trino uses dynamic filtering: it collects candidate values for the join condition from the processed dimension table on the right (build) side of the join, and the runtime predicates generated from this collection are pushed into the local table scan on the left (fact) side of the join running on the same worker [D1].","[D1] Trino: Dynamic filtering / Dynamic filtering
+Dynamic filtering optimizations significantly improve the performance of queries
+with selective joins by avoiding reading of data that would be filtered by join condition.
+
+Consider the following query which captures a common pattern of a fact table `store_sales`
+joined with a filtered dimension table `date_dim`:
+
+> SELECT count(\*)
+> FROM store_sales
+> JOIN date_dim ON store_sales.ss_sold_date_sk = date_dim.d_date_sk
+> WHERE d_following_holiday='Y' AND d_year = 2000;
+
+Without dynamic filtering, Trino pushes predicates for the dimension table to the
+table scan on `date_dim`, and it scans all the data in the fact table since there
+are no filters on `store_sales` in the query. The join operator ends up throwing away
+most of the probe-side rows as the join criteria is highly selective.
+
+When dynamic filtering is enabled, Trino collects candidate values for join condition
+from the processed dimension table on the right side of join. In the case of broadcast joins,
+the runtime predicates generated from this collection are pushed into the local table scan
+on the left side of the join running on the same worker.
+
+Additionally, these runtime predicates are"
+7,,Do people querying an Iceberg table have to know its partition layout to get fast scans?,"You can write queries that select the data you need, and Iceberg automatically prunes out files that don't contain matching data [D1].","[D1] Iceberg: Evolution / Evolution > Partition evolution
+Iceberg table partitioning can be updated in an existing table because queries do not reference partition values directly.
+
+When you evolve a partition spec, the old data written with an earlier spec remains unchanged. New data is written using the new spec in a new layout. Metadata for each of the partition versions is kept separately. Because of this, when you start writing queries, you get split planning. This is where each partition layout plans files separately using the filter it derives for that specific partition layout. Here's a visual representation of a contrived example:
+
+![Partition evolution diagram](assets/images/partition-spec-evolution.png)
+*The data for 2008 is partitioned by month. Starting from 2009 the table is updated so that the data is instead partitioned by day. Both partitioning layouts are able to coexist in the same table.*
+
+Iceberg uses hidden partitioning, so you don't *need* to write queries for a specific partition layout to be fast. Instead, you can write queries that select the data you need, and Iceberg automatically prunes out files that don't contain matching data.
+
+Partition evolution is a metadata operation"
+64,,"How many orders were cancelled in 2025, and how would I delete such rows from an Iceberg table in Spark?","To remove such rows from an Iceberg table in Spark, you can use a `DELETE FROM` query with a filter that matches the rows to delete, for example `DELETE FROM prod.db.orders WHERE ...` [D1].","[D1] Iceberg: Writes / Spark Writes > Writing with SQL > `DELETE FROM`
+Spark supports `DELETE FROM` queries to remove data from tables.
+
+Delete queries accept a filter to match rows to delete.
+
+```sql
+DELETE FROM prod.db.table
+WHERE ts >= '2020-05-01 00:00:00' and ts < '2020-06-01 00:00:00'
+
+DELETE FROM prod.db.all_events
+WHERE session_time < (SELECT min(session_time) FROM prod.db.good_events)
+
+DELETE FROM prod.db.orders AS t1
+WHERE EXISTS (SELECT oid FROM prod.db.returned_orders WHERE t1.oid = oid)
+```
+
+If the delete filter matches entire partitions of the table, Iceberg will perform a metadata-only delete. If the filter matches individual rows of a table, then Iceberg will rewrite only the affected data files."
+27,,Our Spark app holds on to idle executors all night. Can it hand them back?,"Note, however, that by default executors containing cached data are never removed, though you can change this with `spark.dynamicAllocation.cachedExecutorIdleTimeout` [D2].","[D2] Spark: Job Scheduling / Scheduling Across Applications > Dynamic Resource Allocation > Graceful Decommission of Executors
+in which case the shuffle files written by that executor must be recomputed unnecessarily.
+
+The solution for preserving shuffle files is to use an external shuffle service, also introduced
+in Spark 1.2. This service refers to a long-running process that runs on each node of your cluster
+independently of your Spark applications and their executors. If the service is enabled, Spark
+executors will fetch shuffle files from the service instead of from each other. This means any
+shuffle state written by an executor may continue to be served beyond the executor's lifetime.
+
+In addition to writing shuffle files, executors also cache data either on disk or in memory.
+When an executor is removed, however, all cached data will no longer be accessible.  To mitigate this,
+by default executors containing cached data are never removed.  You can configure this behavior with
+`spark.dynamicAllocation.cachedExecutorIdleTimeout`. When set `spark.shuffle.service.fetch.rdd.enabled`
+to `true`, Spark can use ExternalShuffleService for fetching disk persisted RDD blocks. In case of 
+dynamic allocation if this feature is enabled executors having only disk persisted blocks are considered
+idle after `spark.dynamicAllocation.executorIdleTimeout` and will be"
+2,,"How small does a table have to be before Spark broadcasts it on its own, and which setting controls that?",Spark automatically broadcasts a table to all worker nodes during a join when it is at most 10 MB (10485760 bytes) in size [D3].,"[D3] Spark: Performance Tuning / Optimizing the Join Strategy > Automatically Broadcasting Joins
+| Property Name | Default | Meaning | Since Version |
+|---|---|---|---|
+| `spark.sql.autoBroadcastJoinThreshold` | 10485760 (10 MB) | Configures the maximum size in bytes for a table that will be broadcast to all worker nodes when performing a join. By setting this value to -1, broadcasting can be disabled. | 1.1.0 |
+| `spark.sql.broadcastTimeout` | 300 | Timeout in seconds for the broadcast wait time in broadcast joins | 1.3.0 |"
+5,,"If I rename a column in an Iceberg table, do my existing data files get rewritten?","Iceberg tracks each column by unique IDs rather than by name, which lets schema evolution changes like renames happen without rewriting files [D3].","[D3] Iceberg: Evolution / Evolution > Schema evolution > Correctness
+Iceberg guarantees that **schema evolution changes are independent and free of side-effects**, without rewriting files:
+
+1. Added columns never read existing values from another column.
+2. Dropping a column or field does not change the values in any other column.
+3. Updating a column or field does not change values in any other column.
+4. Changing the order of columns or fields in a struct does not change the values associated with a column or field name.
+
+Iceberg uses unique IDs to track each column in a table. When you add a column, it is assigned a new ID so existing data is never used by mistake.
+
+* Formats that track columns by name can inadvertently un-delete a column if a name is reused, which violates #1.
+* Formats that track columns by position cannot delete columns without changing the names that are used for each column, which violates #2."
+63,,"How many orders were cancelled in 2025, and how would I delete such rows from an Iceberg table in Spark?",There were 215 cancelled orders in 2025 [S1].,"[S1] cancelled_orders_2025
+215
+
+Query that produced S1: SELECT COUNT(*) AS ""cancelled_orders_2025"" FROM ""orders"" WHERE ""status"" = 'cancelled' AND EXTRACT(YEAR FROM ""order_date"") = 2025 LIMIT 201"
+26,,Our Spark app holds on to idle executors all night. Can it hand them back?,"Yes — with dynamic resource allocation, Spark removes an executor once it has been idle for more than `spark.dynamicAllocation.executorIdleTimeout` seconds [D1].","[D1] Spark: Job Scheduling / Scheduling Across Applications > Dynamic Resource Allocation > Resource Allocation Policy > Remove Policy
+The policy for removing executors is much simpler. A Spark application removes an executor when
+it has been idle for more than `spark.dynamicAllocation.executorIdleTimeout` seconds. Note that,
+under most circumstances, this condition is mutually exclusive with the request condition, in that
+an executor should not be idle if there are still pending tasks to be scheduled."
+4,,"If I rename a column in an Iceberg table, do my existing data files get rewritten?","No — renaming a column is one of Iceberg's supported schema evolution changes, and these updates are metadata changes, so no data files need to be rewritten [D2].","[D2] Iceberg: Evolution / Evolution > Schema evolution
+Iceberg supports the following schema evolution changes:
+
+* **Add** -- add a new column to the table or to a nested struct
+* **Drop** -- remove an existing column from the table or a nested struct
+* **Rename** -- rename an existing column or field in a nested struct
+* **Update** -- widen the type of a column, struct field, map key, map value, or list element
+* **Reorder** -- change the order of columns or fields in a nested struct
+
+Iceberg schema updates are **metadata changes**, so no data files need to be rewritten to perform the update.
+
+Note that map keys do not support adding or dropping struct fields that would change equality."
+15,,After an upgrade Spark throws an error on integer overflow instead of wrapping around. Which mode is that?,"In this mode Spark throws a runtime arithmetic exception on integer overflow, whereas with the setting `false` numeric types wrap around like a Java/Scala program (e.g. 2147483647 + 1 yields -2147483648) [D1].","[D1] Spark: ANSI Compliance / Arithmetic Operations
+In Spark SQL, by default, Spark throws an arithmetic exception at runtime for both interval and numeric type overflows.
+If `spark.sql.ansi.enabled` is `false`, then the decimal type will produce `null` values and other numeric types will behave in the same way as the corresponding operation in a Java/Scala program (e.g., if the sum of 2 integers is higher than the maximum value representable, the result is a negative number) which is the behavior of Spark 3 or older.
+
+```sql
+-- `spark.sql.ansi.enabled=true`
+SELECT 2147483647 + 1;
+org.apache.spark.SparkArithmeticException: [ARITHMETIC_OVERFLOW] integer overflow. Use 'try_add' to tolerate overflow and return NULL instead. If necessary set spark.sql.ansi.enabled to ""false"" to bypass this error.
+== SQL(line 1, position 8) ==
+SELECT 2147483647 + 1
+       ^^^^^^^^^^^^^^
+
+SELECT abs(-2147483648);
+org.apache.spark.SparkArithmeticException: [ARITHMETIC_OVERFLOW] integer overflow. If necessary set spark.sql.ansi.enabled to ""false"" to bypass this error.
+
+-- `spark.sql.ansi.enabled=false`
+SELECT 2147483647 + 1;
++----------------+
+|(2147483647 + 1)|
++----------------+
+|     -2147483648|
++----------------+
+
+SELECT abs(-2147483648);
++----------------+
+|abs(-2147483648)|
++----------------+
+|     -2147483648|
++----------------+
+```"
+61,,"How many order lines point to an order that does not exist, and how does Spark treat rows with no match in a left join?",There are 0 order lines pointing to an order that does not exist [S1].,"[S1] orphan_order_lines
+0
+
+Query that produced S1: SELECT COUNT(*) AS ""orphan_order_lines"" FROM ""order_items"" AS ""oi"" LEFT JOIN ""orders"" AS ""o"" ON ""oi"".""order_id"" = ""o"".""order_id"" WHERE ""o"".""order_id"" IS NULL LIMIT 201"
+35,,Can we turn an existing Hive table into an Iceberg one without copying all its data?,"In-place metadata migration preserves the existing data files while incorporating Iceberg metadata on top of them, which is faster and eliminates the need for data duplication [D4].","[D4] Iceberg: Overview / Table Migration > Migration Approaches
+There are two methods for executing table migration: full data migration and in-place metadata migration.
+
+Full data migration involves copying all data files from the source table to the new Iceberg table. This method makes the new table fully isolated from the source table, but is slower and doubles the space.
+In practice, users can use operations like Create-Table-As-Select, INSERT, and Change-Data-Capture pipelines to perform such migration.
+
+In-place metadata migration preserves the existing data files while incorporating Iceberg metadata on top of them.
+This method is not only faster but also eliminates the need for data duplication. However, the new table and the source table are not fully isolated. In other words, if any processes vacuum data files from the source table, the new table will also be affected.
+
+In this doc, we will describe more about in-place metadata migration.
+
+![In-Place Metadata Migration](assets/images/iceberg-in-place-metadata-migration.png)
+
+Apache Iceberg supports the in-place metadata migration approach, which includes three important actions: **Snapshot Table**, **Migrate Table**, and **Add Files**."
+60,,"How many customers live in each region, and what does Trino's ANALYZE collect that would help queries on that table?","These statistics help queries on the table, though the set available depends on the connector and can vary by table [D3].","[D3] Trino: Table statistics / Table statistics > Available statistics
+The following statistics are available in Trino:
+
+- For a table:
+
+  - **row count**: the total number of rows in the table
+
+- For each column in a table:
+
+  - **data size**: the size of the data that needs to be read
+  - **nulls fraction**: the fraction of null values
+  - **distinct value count**: the number of distinct values
+  - **low value**: the smallest value in the column
+  - **high value**: the largest value in the column
+
+The set of statistics available for a particular query depends on the connector
+being used and can also vary by table. For example, the
+Hive connector does not currently provide statistics on data size.
+
+Table statistics can be displayed via the Trino SQL interface using the
+[](/sql/show-stats) command.
+
+Depending on the connector support, table statistics are updated by Trino when
+executing data management statements like `INSERT`,
+`UPDATE`, or `DELETE`. For example, the Delta Lake
+connector, the Hive connector, and
+the Iceberg connector all support table statistics
+management from Trino. 
+
+You can also initialize statistics collection with the [](/sql/analyze) command.
+This is needed when"

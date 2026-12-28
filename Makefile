@@ -8,7 +8,7 @@ export UV_CACHE_DIR ?= $(CURDIR)/.cache/uv
 export npm_config_cache ?= $(CURDIR)/.cache/npm
 export npm_config_registry = https://registry.npmjs.org/
 
-.PHONY: install lock dev-api dev-web test lint typecheck evals evals-real load scale web up down check
+.PHONY: install lock dev-api dev-web test lint typecheck evals evals-real ablation judge-sample judge-agree golden-check golden-freeze load scale web up down check
 
 install:
 	uv sync --extra app
@@ -39,12 +39,33 @@ typecheck:
 web:
 	cd frontend && npm run build
 
+# Mock LLM: checks the plumbing, not answer quality.
 evals:
 	uv run --extra app python -m hermi_rag.evals.runner
 
-# Needs a running model; set DRA_LLM_* first. Writes its own report, so mock and real scores never mix.
+# The judge should be a different model from the one being scored.
+JUDGE ?= $(error set JUDGE=<model name on the same endpoint>)
+
+# Needs a running model; set HERMI_LLM_* first. Writes its own report, so mock and real scores never mix.
 evals-real:
-	DRA_REPORT_PATH=evals/reports/real.json uv run --extra app python -m hermi_rag.evals.runner --no-readme
+	HERMI_REPORT_PATH=evals/reports/real.json uv run --extra app python -m hermi_rag.evals.runner --readme --judge $(JUDGE)
+
+# Measures each part of the SQL prompt on the tuning questions.
+ablation:
+	uv run --extra app python -m hermi_rag.evals.ablation dev
+
+# Writes 20 judged sentences to label by hand; `judge-agree` compares the labels with the judge.
+judge-sample:
+	uv run --extra app python -m hermi_rag.evals.judge sample
+
+judge-agree:
+	uv run --extra app python -m hermi_rag.evals.judge agree
+
+golden-check:
+	uv run --extra app python -m hermi_rag.evals.golden_check
+
+golden-freeze:
+	uv run --extra app python -m hermi_rag.evals.golden_check --freeze
 
 # Needs a running server, such as `make scale`.
 load:

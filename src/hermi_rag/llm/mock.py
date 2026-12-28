@@ -31,7 +31,8 @@ _QUANTITY = re.compile(
     re.I,
 )
 _CONCEPT = re.compile(
-    r"\b(batch\w*|stream\w*|cdc|change data capture|parquet|column\w*|partition\w*|compaction|iceberg|delta"
+    r"\b(spark|trino|executors?|drivers?|joins?|spill\w*|merge\w*|pushdown|broadcast\w*|serializ\w*"
+    r"|batch\w*|stream\w*|cdc|change data capture|parquet|column\w*|partition\w*|compaction|iceberg|delta"
     r"|snapshot\w*|schema|data quality|orchestrat\w*|dag|idempoten\w*|backfill\w*|scd|dimension\w*"
     r"|pipeline\w*|consensus|raft|paxos|quorum\w*|cap|consisten\w*|availability|replica\w*|shard\w*|hash\w*|exactly.once"
     r"|at.least.once|deliver\w*|clocks?|ordering|backpressure|retry|retries|latency|leader\w*|followers?|kafka"
@@ -55,7 +56,7 @@ class MockLLM:
 
     async def complete(self, task: str, messages: Sequence[Message]) -> Completion:
         prompt = next(m.content for m in messages if m.role == "user")
-        text = {"route": route, "sql": write_sql, "synthesize": synthesize}[task](prompt)
+        text = _TASKS[task](prompt)
         return Completion(text=text, usage=estimate_usage(messages, text))
 
 
@@ -133,3 +134,11 @@ _GENERIC = {
         *("get", "help", "mean", "good", "way", "does"),
     )
 }
+
+
+def link_schema(prompt: str) -> str:
+    """Choose nothing, which keeps the full schema."""
+    return "{}"
+
+
+_TASKS = {"route": route, "sql": write_sql, "synthesize": synthesize, "link_schema": link_schema}

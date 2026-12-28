@@ -1,4 +1,4 @@
-"""Settings, read from the environment with the `DRA_` prefix or from `.env`."""
+"""Settings, read from the environment with the `HERMI_` prefix or from `.env`."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ Provider = Literal["mock", "openai", "anthropic", "openai_compatible"]
 class Settings(BaseSettings):
     # Validation errors would otherwise print the raw input, including keys.
     model_config = SettingsConfigDict(
-        env_prefix="DRA_", env_file=".env", extra="ignore", hide_input_in_errors=True
+        env_prefix="HERMI_", env_file=".env", extra="ignore", hide_input_in_errors=True
     )
 
     llm_provider: Provider = "mock"
@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     sql_max_rows: int = Field(default=200, ge=1, le=10_000)
     sql_timeout_s: float = Field(default=5, gt=0)
     sql_workers: int = Field(default=2, ge=1, le=32)
+    # Parts of the SQL prompt; see evals/reports/sql-ablation-dev.md for what each one adds.
+    sql_link_schema: bool = False
+    sql_rules: bool = True
+    sql_examples: int = Field(default=0, ge=0, le=8)
     max_retries: int = Field(default=1, ge=0, le=3)
 
     # Empty means no authentication, which is only safe on a private machine.
@@ -69,17 +73,19 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def check(self) -> Self:
         if any(len(key.get_secret_value()) < 16 for key in self.api_keys):
-            raise ValueError("each key in DRA_API_KEYS needs at least 16 characters")
+            raise ValueError("each key in HERMI_API_KEYS needs at least 16 characters")
         if self.chunk_overlap >= self.chunk_size:
-            raise ValueError("DRA_CHUNK_OVERLAP must be smaller than DRA_CHUNK_SIZE")
+            raise ValueError("HERMI_CHUNK_OVERLAP must be smaller than HERMI_CHUNK_SIZE")
         if self.llm_provider in ("openai", "anthropic") and not self.llm_api_key.get_secret_value():
-            raise ValueError(f"DRA_LLM_API_KEY is required for the {self.llm_provider} provider")
+            raise ValueError(f"HERMI_LLM_API_KEY is required for the {self.llm_provider} provider")
         if self.llm_provider == "openai_compatible" and not self.llm_base_url:
-            raise ValueError("DRA_LLM_BASE_URL is required for the openai_compatible provider")
+            raise ValueError("HERMI_LLM_BASE_URL is required for the openai_compatible provider")
         if self.llm_provider != "mock" and not self.llm_model:
-            raise ValueError("DRA_LLM_MODEL is required for a real provider")
+            raise ValueError("HERMI_LLM_MODEL is required for a real provider")
         if self.langfuse_host and not (
             self.langfuse_project_id and self.langfuse_secret_key.get_secret_value()
         ):
-            raise ValueError("DRA_LANGFUSE_PROJECT_ID and DRA_LANGFUSE_SECRET_KEY are required for Langfuse")
+            raise ValueError(
+                "HERMI_LANGFUSE_PROJECT_ID and HERMI_LANGFUSE_SECRET_KEY are required for Langfuse"
+            )
         return self

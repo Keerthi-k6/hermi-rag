@@ -18,18 +18,23 @@ from typing import Any
 import sqlglot
 
 from ..config import Settings
+from ..llm.factory import build_llm
 from ..models import Answer, ChatRequest, RetrievalMode, SearchFilters, SqlResult
-from ..ports import SqlExecutor
+from ..ports import LLM, SqlExecutor
 from ..retrieval import BM25Index, ChunkingConfig, HybridRetriever, chunk_documents, load_documents
+from .cost import find_price, token_scores
 from .golden import SPLITS, GoldenItem, load_golden
+from .judge import Claim, judge_answers, write_claims
 from .metrics import citations_valid, percentile, recall_at_k, reciprocal_rank, same_rows
 from .report import render_markdown, update_readme
 
 TOP_K = 5
 
 
-async def run(settings: Settings, golden_dir: Path) -> dict[str, Any]:
-    golden = {split: load_golden(golden_dir, split) for split in SPLITS}
+async def run(
+    settings: Settings, golden_dir: Path, judge: LLM | None = None
+) -> tuple[dict[str, Any], list[Claim]]:
+    golden = {split: items for split in SPLITS if (items := load_golden(golden_dir, split))}
     report: dict[str, Any] = {
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "environment": {"python": platform.python_version(), "machine": platform.machine()},
@@ -39,6 +44,12 @@ async def run(settings: Settings, golden_dir: Path) -> dict[str, Any]:
             "embedding_model": settings.embedding_model,
             "reranker_model": settings.reranker_model,
             "top_k": TOP_K,
+            "sql": {
+                "link_schema": settings.sql_link_schema,
+                "rules": settings.sql_rules,
+                "examples": settings.sql_examples,
+                "max_retries": settings.max_retries,
+            },
         },
         "llm": None,
         "splits": {name: {"n": len(items)} for name, items in golden.items()},
@@ -47,6 +58,7 @@ async def run(settings: Settings, golden_dir: Path) -> dict[str, Any]:
         "failures": {},
         "not_measured": [],
     }
+    claims: list[Claim] = []
     components = None
     try:
         from ..bootstrap import build_components
@@ -67,17 +79,37 @@ async def run(settings: Settings, golden_dir: Path) -> dict[str, Any]:
     if components:
         llm = components.llm
         report["llm"] = {"provider": llm.provider, "model": llm.model, "is_mock": llm.is_mock}
+        price = None if llm.is_mock else find_price(llm.model)
+        report["price"] = price.model_dump(mode="json") if price else None
+        report["judge"] = judge.model if judge else None
         for split, items in golden.items():
             answers = [
                 await components.agent.run(ChatRequest(question=item.question, top_k=TOP_K)) for item in items
             ]
             scores, failures = await score_answers(items, answers, components.sql)
+            scores |= token_scores(answers, price)
+            if judge:
+                judged = await judge_answers(judge, split, items, answers)
+                claims += judged
+                if judged:
+                    supported = fmean(claim.label == "supported" for claim in judged)
+                    scores["faithfulness"] = {"value": supported, "n": len(judged)}
             report["end_to_end"][split] = scores
             report["failures"][split] = failures
-    report["not_measured"].append(
-        {"metric": "cost", "reason": "no price data is recorded, and the mock LLM has no cost"}
-    )
-    return report
+        if price is None:
+            reason = (
+                "the mock LLM has no cost" if llm.is_mock else "the model has no entry in evals/prices.yaml"
+            )
+            report["not_measured"].append({"metric": "cost_per_query_usd", "reason": reason})
+        if judge is None:
+            report["not_measured"].append(
+                {"metric": "faithfulness", "reason": "no judge model was configured"}
+            )
+        await components.aclose()
+    for split in SPLITS:
+        if split not in golden:
+            report["not_measured"].append({"metric": split, "reason": "no questions written yet"})
+    return report, claims
 
 
 def lexical_retriever(settings: Settings) -> HybridRetriever:
@@ -158,16 +190,22 @@ def without_extra_ids(expected: SqlResult, answered: Sequence[str]) -> list[list
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--no-readme", action="store_true", help="leave the README report as it is")
+    parser.add_argument("--readme", action="store_true", help="copy the report into the README")
+    parser.add_argument("--judge", metavar="MODEL", help="score faithfulness with this model")
     args = parser.parse_args()
     settings = Settings()
-    report = asyncio.run(run(settings, Path("evals/golden")))
+    judge = None
+    if args.judge:
+        judge = build_llm(settings.model_copy(update={"llm_model": args.judge}))
+    report, claims = asyncio.run(run(settings, Path("evals/golden"), judge))
     path = settings.report_path
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     markdown = render_markdown(report)
     path.with_suffix(".md").write_text(markdown, encoding="utf-8")
-    if not args.no_readme:
+    if claims:
+        write_claims(path.with_suffix(".claims.json"), claims)
+    if args.readme:
         update_readme(Path("README.md"), markdown)
     print(markdown)
 

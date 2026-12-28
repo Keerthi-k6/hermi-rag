@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T07:37:51+00:00",
+  "generated_at": "2026-12-28T09:04:47+00:00",
   "environment": {
     "python": "3.12.11",
     "machine": "arm64"
@@ -9,7 +9,13 @@
     "chunk_overlap": 30,
     "embedding_model": "BAAI/bge-small-en-v1.5",
     "reranker_model": "Xenova/ms-marco-MiniLM-L-6-v2",
-    "top_k": 5
+    "top_k": 5,
+    "sql": {
+      "link_schema": false,
+      "rules": true,
+      "examples": 0,
+      "max_retries": 1
+    }
   },
   "llm": {
     "provider": "openai_compatible",
@@ -17,255 +23,163 @@
     "is_mock": false
   },
   "splits": {
-    "dev": {
-      "n": 40
-    },
-    "heldout": {
-      "n": 32
+    "interim": {
+      "n": 57
     }
   },
   "retrieval": {
     "bm25": {
-      "dev": {
-        "recall_at_5": 0.7380952380952381,
-        "mrr_at_5": 0.5587301587301587,
-        "n": 21
-      },
-      "heldout": {
-        "recall_at_5": 0.9117647058823529,
-        "mrr_at_5": 0.6882352941176471,
-        "n": 17
+      "interim": {
+        "recall_at_5": 0.7583333333333333,
+        "mrr_at_5": 0.5805555555555556,
+        "n": 30
       }
     },
     "dense": {
-      "dev": {
-        "recall_at_5": 0.8571428571428571,
-        "mrr_at_5": 0.7968253968253969,
-        "n": 21
-      },
-      "heldout": {
-        "recall_at_5": 0.6470588235294118,
-        "mrr_at_5": 0.5931372549019608,
-        "n": 17
+      "interim": {
+        "recall_at_5": 0.8277777777777777,
+        "mrr_at_5": 0.7972222222222223,
+        "n": 30
       }
     },
     "hybrid": {
-      "dev": {
-        "recall_at_5": 0.9047619047619048,
-        "mrr_at_5": 0.746031746031746,
-        "n": 21
-      },
-      "heldout": {
-        "recall_at_5": 0.8235294117647058,
-        "mrr_at_5": 0.7401960784313726,
-        "n": 17
+      "interim": {
+        "recall_at_5": 0.8305555555555556,
+        "mrr_at_5": 0.6861111111111111,
+        "n": 30
       }
     },
     "hybrid_rerank": {
-      "dev": {
-        "recall_at_5": 0.9523809523809523,
-        "mrr_at_5": 0.8253968253968254,
-        "n": 21
-      },
-      "heldout": {
-        "recall_at_5": 0.8823529411764706,
-        "mrr_at_5": 0.7745098039215685,
-        "n": 17
+      "interim": {
+        "recall_at_5": 0.8194444444444444,
+        "mrr_at_5": 0.775,
+        "n": 30
       }
     }
   },
   "end_to_end": {
-    "dev": {
+    "interim": {
       "routing_accuracy": {
-        "value": 0.95,
-        "n": 40
+        "value": 0.9473684210526315,
+        "n": 57
       },
       "sql_result_accuracy": {
-        "value": 0.5714285714285714,
-        "n": 14
+        "value": 1.0,
+        "n": 13
       },
       "citation_validity": {
-        "value": 0.9615384615384616,
-        "n": 26
+        "value": 0.9705882352941176,
+        "n": 34
       },
       "refusal_accuracy": {
-        "value": 0.9,
-        "n": 40
+        "value": 0.9122807017543859,
+        "n": 57
       },
       "answer_rate": {
-        "value": 0.8666666666666667,
-        "n": 30
+        "value": 0.8717948717948718,
+        "n": 39
       },
       "latency_p50_ms": {
-        "value": 1492.668,
-        "n": 40
+        "value": 1285.14,
+        "n": 57
       },
       "latency_p95_ms": {
-        "value": 3537.146,
-        "n": 40
-      }
-    },
-    "heldout": {
-      "routing_accuracy": {
-        "value": 0.9375,
-        "n": 32
+        "value": 2708.636,
+        "n": 57
       },
-      "sql_result_accuracy": {
-        "value": 0.5,
-        "n": 12
+      "input_tokens_mean": {
+        "value": 1287.4736842105262,
+        "n": 57
       },
-      "citation_validity": {
-        "value": 0.8695652173913043,
-        "n": 23
+      "output_tokens_mean": {
+        "value": 155.21052631578948,
+        "n": 57
       },
-      "refusal_accuracy": {
-        "value": 0.96875,
-        "n": 32
+      "cost_per_query_usd": {
+        "value": 0.0024853894736842105,
+        "n": 57
       },
-      "answer_rate": {
-        "value": 0.9583333333333334,
-        "n": 24
-      },
-      "latency_p50_ms": {
-        "value": 1505.362,
-        "n": 32
-      },
-      "latency_p95_ms": {
-        "value": 3291.993,
-        "n": 32
+      "faithfulness": {
+        "value": 0.9459459459459459,
+        "n": 74
       }
     }
   },
   "failures": {
-    "dev": [
+    "interim": [
       {
         "metric": "routing_accuracy",
-        "id": "dev-oos-03"
-      },
-      {
-        "metric": "routing_accuracy",
-        "id": "dev-oos-04"
-      },
-      {
-        "metric": "sql_result_accuracy",
-        "id": "dev-sql-07"
-      },
-      {
-        "metric": "sql_result_accuracy",
-        "id": "dev-sql-08"
-      },
-      {
-        "metric": "sql_result_accuracy",
-        "id": "dev-hybrid-01"
-      },
-      {
-        "metric": "sql_result_accuracy",
-        "id": "dev-hybrid-02"
-      },
-      {
-        "metric": "sql_result_accuracy",
-        "id": "dev-hybrid-03"
-      },
-      {
-        "metric": "sql_result_accuracy",
-        "id": "dev-hybrid-05"
-      },
-      {
-        "metric": "citation_validity",
-        "id": "dev-docs-01"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "dev-docs-02"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "dev-sql-03"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "dev-hybrid-02"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "dev-hybrid-05"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "dev-docs-02"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "dev-sql-03"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "dev-hybrid-02"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "dev-hybrid-05"
-      }
-    ],
-    "heldout": [
-      {
-        "metric": "routing_accuracy",
-        "id": "heldout-oos-02"
+        "id": "oos-03"
       },
       {
         "metric": "routing_accuracy",
-        "id": "heldout-oos-04"
+        "id": "oos-04"
       },
       {
-        "metric": "sql_result_accuracy",
-        "id": "heldout-sql-02"
-      },
-      {
-        "metric": "sql_result_accuracy",
-        "id": "heldout-hybrid-01"
-      },
-      {
-        "metric": "sql_result_accuracy",
-        "id": "heldout-hybrid-02"
-      },
-      {
-        "metric": "sql_result_accuracy",
-        "id": "heldout-hybrid-03"
-      },
-      {
-        "metric": "sql_result_accuracy",
-        "id": "heldout-hybrid-04"
-      },
-      {
-        "metric": "sql_result_accuracy",
-        "id": "heldout-hybrid-05"
+        "metric": "routing_accuracy",
+        "id": "h-oos-04"
       },
       {
         "metric": "citation_validity",
-        "id": "heldout-docs-08"
-      },
-      {
-        "metric": "citation_validity",
-        "id": "heldout-hybrid-01"
-      },
-      {
-        "metric": "citation_validity",
-        "id": "heldout-hybrid-05"
+        "id": "docs-09"
       },
       {
         "metric": "refusal_accuracy",
-        "id": "heldout-docs-01"
+        "id": "docs-03"
+      },
+      {
+        "metric": "refusal_accuracy",
+        "id": "docs-16"
+      },
+      {
+        "metric": "refusal_accuracy",
+        "id": "docs-17"
+      },
+      {
+        "metric": "refusal_accuracy",
+        "id": "hybrid-01"
+      },
+      {
+        "metric": "refusal_accuracy",
+        "id": "sql-03"
       },
       {
         "metric": "answer_rate",
-        "id": "heldout-docs-01"
+        "id": "docs-03"
+      },
+      {
+        "metric": "answer_rate",
+        "id": "docs-16"
+      },
+      {
+        "metric": "answer_rate",
+        "id": "docs-17"
+      },
+      {
+        "metric": "answer_rate",
+        "id": "hybrid-01"
+      },
+      {
+        "metric": "answer_rate",
+        "id": "sql-03"
       }
     ]
   },
   "not_measured": [
     {
-      "metric": "cost",
-      "reason": "no price data is recorded, and the mock LLM has no cost"
+      "metric": "dev",
+      "reason": "no questions written yet"
+    },
+    {
+      "metric": "heldout",
+      "reason": "no questions written yet"
     }
-  ]
+  ],
+  "price": {
+    "input_usd_per_mtok": 1.4,
+    "output_usd_per_mtok": 4.4,
+    "source": "https://docs.z.ai/guides/overview/pricing",
+    "checked": "2026-12-28"
+  },
+  "judge": "kimi-k3-1-pro"
 }

@@ -1,0 +1,48 @@
+{
+  "label": "GLM 5.3, 1 process",
+  "generated_at": "2026-12-28T09:25:59+00:00",
+  "machine": {
+    "system": "Darwin",
+    "arch": "arm64"
+  },
+  "is_mock": false,
+  "seconds_per_stage": 30.0,
+  "stages": [
+    {
+      "mode": "hybrid",
+      "users": 1,
+      "answered_per_s": 0.5075779739343661,
+      "p50_ms": 1757.9092920059338,
+      "p95_ms": 3348.149082972668,
+      "p99_ms": 3348.149082972668,
+      "refused": 4,
+      "outcomes": {
+        "200": 16
+      }
+    },
+    {
+      "mode": "hybrid",
+      "users": 4,
+      "answered_per_s": 1.5835283220818053,
+      "p50_ms": 2111.374167026952,
+      "p95_ms": 5034.224834002089,
+      "p99_ms": 7759.948750026524,
+      "refused": 5,
+      "outcomes": {
+        "200": 50
+      }
+    },
+    {
+      "mode": "hybrid",
+      "users": 8,
+      "answered_per_s": 2.3908258668791653,
+      "p50_ms": 2558.244499959983,
+      "p95_ms": 6890.502832946368,
+      "p99_ms": 8956.018541997764,
+      "refused": 10,
+      "outcomes": {
+        "200": 81
+      }
+    }
+  ]
+}

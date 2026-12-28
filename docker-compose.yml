@@ -22,7 +22,7 @@ services:
       - path: .env
         required: false
     environment:
-      DRA_QDRANT_URL: http://qdrant:6333
+      HERMI_QDRANT_URL: http://qdrant:6333
     volumes:
       - models:/app/.cache/models
       - data:/app/var

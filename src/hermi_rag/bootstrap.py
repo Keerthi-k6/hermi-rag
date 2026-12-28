@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from .agent.graph import Agent
-from .agent.nodes import Nodes
+from .agent.nodes import Nodes, SqlOptions
 from .config import Settings
 from .llm.factory import build_llm
 from .models import Chunk, RetrievalMode
@@ -66,8 +66,12 @@ async def build_components(settings: Settings) -> Components:
     )
     llm = build_llm(settings)
     modes = [m for m in RetrievalMode if settings.reranker_enabled or m is not RetrievalMode.HYBRID_RERANK]
-    agent = Agent(Nodes(llm, retriever, sql, settings.max_retries))
+    agent = Agent(Nodes(llm, retriever, sql, settings.max_retries, sql_options(settings)))
     return Components(agent, llm, retriever, sql, modes, store, size)
+
+
+def sql_options(settings: Settings) -> SqlOptions:
+    return SqlOptions(settings.sql_link_schema, settings.sql_rules, settings.sql_examples)
 
 
 def collection_name(chunks: Sequence[Chunk], embedding_model: str) -> str:

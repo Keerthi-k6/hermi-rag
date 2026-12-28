@@ -10,7 +10,7 @@ from hermi_rag.models import Answer, Citation, RetrievalMode, Route, SearchFilte
 
 async def test_configured_chunk_size_reaches_the_retriever() -> None:
     small = lexical_retriever(Settings(_env_file=None, chunk_size=40, chunk_overlap=5))
-    found = await small.retrieve("consistent hashing", 5, RetrievalMode.BM25, SearchFilters())
+    found = await small.retrieve("broadcast join", 5, RetrievalMode.BM25, SearchFilters())
     assert max(len(item.chunk.text.split()) for item in found) <= 40
 
 
@@ -52,7 +52,7 @@ async def test_end_to_end_scores_and_failures(scripted_sql: type) -> None:
             must_refuse=False,
             question="q",
             expected_route=Route.DOCS,
-            relevant_docs=["raft"],
+            relevant_docs=["spark-tuning"],
         ),
     ]
     rows = SqlResult(sql="s", columns=["n"], rows=[[5]])

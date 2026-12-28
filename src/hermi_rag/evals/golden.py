@@ -10,7 +10,8 @@ from pydantic import BaseModel, ConfigDict, TypeAdapter
 
 from ..models import Route
 
-SPLITS = ("dev", "heldout")
+# `interim` is AI-written and only exercises the pipeline. `dev` and `heldout` are written by hand.
+SPLITS = ("interim", "dev", "heldout")
 
 
 class GoldenItem(BaseModel):
@@ -23,8 +24,10 @@ class GoldenItem(BaseModel):
     relevant_docs: list[str] = []
     reference_sql: str | None = None
     must_refuse: bool
+    # Where a hand-written question came from.
+    origin: Literal["own", "colleague"] | None = None
 
 
 def load_golden(directory: Path, split: str) -> list[GoldenItem]:
     data = yaml.safe_load((directory / f"{split}.yaml").read_text(encoding="utf-8"))
-    return TypeAdapter(list[GoldenItem]).validate_python(data)
+    return TypeAdapter(list[GoldenItem]).validate_python(data or [])

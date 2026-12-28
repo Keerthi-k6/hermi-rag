@@ -1,0 +1,164 @@
+# SQL held-out set, written by an AI assistant. It must not be used for tuning.
+- id: heldout-sql-01
+  question: How did each product category's revenue change from 2024 to 2025?
+  reference_sql: |
+    WITH yearly AS (
+      SELECT
+        p.category,
+        SUM(CASE WHEN EXTRACT(YEAR FROM o.order_date) = 2024
+          THEN oi.quantity * oi.unit_price * (1 - oi.discount) ELSE 0 END) AS revenue_2024,
+        SUM(CASE WHEN EXTRACT(YEAR FROM o.order_date) = 2025
+          THEN oi.quantity * oi.unit_price * (1 - oi.discount) ELSE 0 END) AS revenue_2025
+      FROM order_items AS oi
+      JOIN orders AS o ON o.order_id = oi.order_id
+      JOIN products AS p ON p.product_id = oi.product_id
+      WHERE o.status = 'completed'
+      GROUP BY p.category
+    )
+    SELECT category, revenue_2024, revenue_2025, revenue_2025 - revenue_2024 AS revenue_change
+    FROM yearly
+    ORDER BY revenue_change DESC, category
+- id: heldout-sql-02
+  question: What reason do people give most often when they send Electronics back?
+  reference_sql: |
+    SELECT r.reason, COUNT(*) AS return_count
+    FROM returns AS r
+    JOIN order_items AS oi ON oi.order_item_id = r.order_item_id
+    JOIN products AS p ON p.product_id = oi.product_id
+    WHERE p.category = 'Electronics'
+    GROUP BY r.reason
+    ORDER BY return_count DESC, r.reason
+    LIMIT 1
+- id: heldout-sql-03
+  question: In every store region, which single store earned the most revenue?
+  reference_sql: |
+    WITH store_revenue AS (
+      SELECT
+        s.region,
+        s.store_id,
+        s.store_name,
+        SUM(oi.quantity * oi.unit_price * (1 - oi.discount)) AS revenue
+      FROM order_items AS oi
+      JOIN orders AS o ON o.order_id = oi.order_id
+      JOIN stores AS s ON s.store_id = o.store_id
+      WHERE o.status = 'completed'
+      GROUP BY s.region, s.store_id, s.store_name
+    ),
+    ranked AS (
+      SELECT
+        region,
+        store_id,
+        store_name,
+        revenue,
+        ROW_NUMBER() OVER (PARTITION BY region ORDER BY revenue DESC, store_id) AS store_rank
+      FROM store_revenue
+    )
+    SELECT region, store_id, store_name, revenue
+    FROM ranked
+    WHERE store_rank = 1
+    ORDER BY region
+- id: heldout-sql-04
+  question: How many people completed at least one purchase in 2024 and another in 2025?
+  reference_sql: |
+    SELECT COUNT(*) AS customers_in_both_years
+    FROM (
+      SELECT customer_id
+      FROM orders
+      WHERE status = 'completed'
+      GROUP BY customer_id
+      HAVING COUNT(DISTINCT EXTRACT(YEAR FROM order_date)) = 2
+    ) AS repeat_customers
+- id: heldout-sql-05
+  question: What percentage of total revenue comes from each customer segment?
+  reference_sql: |
+    WITH segment_revenue AS (
+      SELECT
+        c.segment,
+        SUM(oi.quantity * oi.unit_price * (1 - oi.discount)) AS revenue
+      FROM order_items AS oi
+      JOIN orders AS o ON o.order_id = oi.order_id
+      JOIN customers AS c ON c.customer_id = o.customer_id
+      WHERE o.status = 'completed'
+      GROUP BY c.segment
+    )
+    SELECT segment, 100.0 * revenue / SUM(revenue) OVER () AS revenue_percent
+    FROM segment_revenue
+    ORDER BY revenue_percent DESC, segment
+- id: heldout-sql-06
+  question: Which three products cost us the most in discounts given on completed orders?
+  reference_sql: |
+    SELECT
+      p.product_id,
+      p.product_name,
+      SUM(oi.quantity * oi.unit_price * oi.discount) AS discount_amount
+    FROM order_items AS oi
+    JOIN orders AS o ON o.order_id = oi.order_id
+    JOIN products AS p ON p.product_id = oi.product_id
+    WHERE o.status = 'completed'
+    GROUP BY p.product_id, p.product_name
+    ORDER BY discount_amount DESC, p.product_id
+    LIMIT 3
+- id: heldout-sql-07
+  question: how many orders are still pendng, split by sales chanel?
+  reference_sql: |
+    SELECT s.channel, COUNT(*) AS pending_orders
+    FROM orders AS o
+    JOIN stores AS s ON s.store_id = o.store_id
+    WHERE o.status = 'pending'
+    GROUP BY s.channel
+    ORDER BY pending_orders DESC, s.channel
+- id: heldout-hybrid-01
+  question: How are our orders spread over the customer segments, and would segment be a sensible field for dividing
+    the data between servers?
+  reference_sql: |
+    SELECT c.segment, COUNT(*) AS order_count
+    FROM orders AS o
+    JOIN customers AS c ON c.customer_id = o.customer_id
+    GROUP BY c.segment
+    ORDER BY order_count DESC, c.segment
+- id: heldout-hybrid-02
+  question: What share of units sold in completed orders did each category have in 2024 and in 2025, and how can
+    I judge whether such a shift is big enough to worry about for a model trained on the first year?
+  reference_sql: |
+    WITH units AS (
+      SELECT
+        EXTRACT(YEAR FROM o.order_date) AS order_year,
+        p.category,
+        SUM(oi.quantity) AS units_sold
+      FROM order_items AS oi
+      JOIN orders AS o ON o.order_id = oi.order_id
+      JOIN products AS p ON p.product_id = oi.product_id
+      WHERE o.status = 'completed'
+      GROUP BY EXTRACT(YEAR FROM o.order_date), p.category
+    )
+    SELECT
+      order_year,
+      category,
+      units_sold * 1.0 / SUM(units_sold) OVER (PARTITION BY order_year) AS unit_share
+    FROM units
+    ORDER BY order_year, category
+- id: heldout-hybrid-03
+  question: How many days pass on average between an order and its return, and how should that delay influence the
+    way I separate training and test periods?
+  reference_sql: |
+    SELECT AVG(r.return_date - o.order_date) AS average_days_to_return
+    FROM returns AS r
+    JOIN order_items AS oi ON oi.order_item_id = r.order_item_id
+    JOIN orders AS o ON o.order_id = oi.order_id
+- id: heldout-hybrid-04
+  question: How many orders did we receive on each weekday in 2025, and how should an alert on unusual daily volume
+    take that pattern into account?
+  reference_sql: |
+    SELECT EXTRACT(ISODOW FROM order_date) AS iso_weekday, COUNT(*) AS order_count
+    FROM orders
+    WHERE EXTRACT(YEAR FROM order_date) = 2025
+    GROUP BY EXTRACT(ISODOW FROM order_date)
+    ORDER BY iso_weekday
+- id: heldout-hybrid-05
+  question: How many different categories and how many different product names do we have, and which of those two
+    fields would shrink better in a column-based file?
+  reference_sql: |
+    SELECT
+      COUNT(DISTINCT category) AS distinct_categories,
+      COUNT(DISTINCT product_name) AS distinct_product_names
+    FROM products

@@ -21,6 +21,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from ..bootstrap import Components, build_components
 from ..config import Settings
+from ..llm.http import LLMError
 from ..models import Answer, ChatRequest
 from ..observability.metrics import REJECTED, REQUESTS, observe
 from ..observability.otel import configure_tracing
@@ -118,6 +119,9 @@ def create_app(settings: Settings | None = None, build: Build = build_components
             raise busy() from None
         except TimeoutError:
             raise HTTPException(504, "The request took too long") from None
+        except LLMError as exc:
+            logger.warning("model provider failed: %s", exc)
+            raise HTTPException(502, "The language model is not available") from None
 
     @app.post("/api/chat/stream")
     async def chat_stream(request: ChatRequest, http: Request) -> StreamingResponse:

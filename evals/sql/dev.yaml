@@ -1,0 +1,287 @@
+# SQL tuning set, written by an AI assistant. Used to choose the SQL options; not part of the golden set.
+- id: dev-sql-01
+  question: What was our total revenue in 2025?
+  reference_sql: |
+    SELECT SUM(oi.quantity * oi.unit_price * (1 - oi.discount)) AS revenue
+    FROM order_items AS oi
+    JOIN orders AS o ON o.order_id = oi.order_id
+    WHERE o.status = 'completed'
+      AND EXTRACT(YEAR FROM o.order_date) = 2025
+- id: dev-sql-02
+  question: Which five products have brought in the most money across both years?
+  reference_sql: |
+    SELECT
+      p.product_id,
+      p.product_name,
+      SUM(oi.quantity * oi.unit_price * (1 - oi.discount)) AS revenue
+    FROM order_items AS oi
+    JOIN orders AS o ON o.order_id = oi.order_id
+    JOIN products AS p ON p.product_id = oi.product_id
+    WHERE o.status = 'completed'
+    GROUP BY p.product_id, p.product_name
+    ORDER BY revenue DESC, p.product_id
+    LIMIT 5
+- id: dev-sql-03
+  question: Show revenue month by month for 2024.
+  reference_sql: |
+    SELECT
+      DATE_TRUNC('month', o.order_date) AS month,
+      SUM(oi.quantity * oi.unit_price * (1 - oi.discount)) AS revenue
+    FROM order_items AS oi
+    JOIN orders AS o ON o.order_id = oi.order_id
+    WHERE o.status = 'completed'
+      AND EXTRACT(YEAR FROM o.order_date) = 2024
+    GROUP BY DATE_TRUNC('month', o.order_date)
+    ORDER BY month
+- id: dev-sql-04
+  question: Do we sell more online or in physical stores, going by revenue?
+  reference_sql: |
+    SELECT
+      s.channel,
+      SUM(oi.quantity * oi.unit_price * (1 - oi.discount)) AS revenue
+    FROM order_items AS oi
+    JOIN orders AS o ON o.order_id = oi.order_id
+    JOIN stores AS s ON s.store_id = o.store_id
+    WHERE o.status = 'completed'
+    GROUP BY s.channel
+    ORDER BY revenue DESC, s.channel
+- id: dev-sql-05
+  question: how many ordres got cancelled in 2025?
+  reference_sql: |
+    SELECT COUNT(*) AS cancelled_orders
+    FROM orders
+    WHERE status = 'cancelled'
+      AND EXTRACT(YEAR FROM order_date) = 2025
+- id: dev-sql-06
+  question: Who are our ten most frequent buyers by number of completed orders?
+  reference_sql: |
+    SELECT c.customer_id, c.full_name, COUNT(*) AS completed_orders
+    FROM orders AS o
+    JOIN customers AS c ON c.customer_id = o.customer_id
+    WHERE o.status = 'completed'
+    GROUP BY c.customer_id, c.full_name
+    ORDER BY completed_orders DESC, c.customer_id
+    LIMIT 10
+- id: dev-sql-07
+  question: For each product category, what share of the order lines in completed orders was sent back?
+  reference_sql: |
+    SELECT
+      p.category,
+      COUNT(DISTINCT r.order_item_id) * 1.0 / COUNT(DISTINCT oi.order_item_id) AS return_rate
+    FROM order_items AS oi
+    JOIN orders AS o ON o.order_id = oi.order_id
+    JOIN products AS p ON p.product_id = oi.product_id
+    LEFT JOIN returns AS r ON r.order_item_id = oi.order_item_id
+    WHERE o.status = 'completed'
+    GROUP BY p.category
+    ORDER BY return_rate DESC, p.category
+- id: dev-sql-08
+  question: What is the average value of a completed order for each customer segment?
+  reference_sql: |
+    WITH order_values AS (
+      SELECT
+        o.order_id,
+        o.customer_id,
+        SUM(oi.quantity * oi.unit_price * (1 - oi.discount)) AS order_value
+      FROM orders AS o
+      JOIN order_items AS oi ON oi.order_id = o.order_id
+      WHERE o.status = 'completed'
+      GROUP BY o.order_id, o.customer_id
+    )
+    SELECT c.segment, AVG(v.order_value) AS average_order_value
+    FROM order_values AS v
+    JOIN customers AS c ON c.customer_id = v.customer_id
+    GROUP BY c.segment
+    ORDER BY average_order_value DESC, c.segment
+- id: dev-sql-09
+  question: How many registered customers have never placed any order at all?
+  reference_sql: |
+    SELECT COUNT(*) AS customers_without_orders
+    FROM customers AS c
+    WHERE NOT EXISTS (
+      SELECT 1 FROM orders AS o WHERE o.customer_id = c.customer_id
+    )
+- id: dev-hybrid-01
+  question: Do any of our order lines point to an order that does not exist, and what kind of data check is that?
+  reference_sql: |
+    SELECT COUNT(*) AS orphan_order_items
+    FROM order_items AS oi
+    LEFT JOIN orders AS o ON o.order_id = oi.order_id
+    WHERE o.order_id IS NULL
+- id: dev-hybrid-02
+  question: How many customers live in each region, and what happens to last year's regional sales report if one
+    of them moves and we simply replace the value?
+  reference_sql: |
+    SELECT region, COUNT(*) AS customer_count
+    FROM customers
+    GROUP BY region
+    ORDER BY customer_count DESC, region
+- id: dev-hybrid-03
+  question: How many orders came in per calendar day on average in 2025, and what should we consider before moving
+    their processing from a nightly job to a real-time one?
+  reference_sql: |
+    SELECT COUNT(*) / 365.0 AS average_orders_per_day
+    FROM orders
+    WHERE EXTRACT(YEAR FROM order_date) = 2025
+- id: dev-hybrid-04
+  question: How many orders do we have for each month, and with volumes like that would splitting the table into
+    one folder per day make sense?
+  reference_sql: |
+    SELECT DATE_TRUNC('month', order_date) AS month, COUNT(*) AS order_count
+    FROM orders
+    GROUP BY DATE_TRUNC('month', order_date)
+    ORDER BY month
+- id: dev-hybrid-05
+  question: What fraction of all completed order lines was returned, and given that number, how should I score a
+    model that predicts returns?
+  reference_sql: |
+    SELECT COUNT(DISTINCT r.order_item_id) * 1.0 / COUNT(DISTINCT oi.order_item_id) AS return_rate
+    FROM order_items AS oi
+    JOIN orders AS o ON o.order_id = oi.order_id
+    LEFT JOIN returns AS r ON r.order_item_id = oi.order_item_id
+    WHERE o.status = 'completed'
+- id: q-01
+  question: How many products do we have in each category?
+  reference_sql: SELECT category, COUNT(*) AS n FROM products GROUP BY category
+- id: q-02
+  question: How many stores are there in each region?
+  reference_sql: SELECT region, COUNT(*) AS n FROM stores GROUP BY region
+- id: q-03
+  question: What is the average list price of products in each category?
+  reference_sql: SELECT category, AVG(unit_price) AS p FROM products GROUP BY category
+- id: q-04
+  question: How many orders were placed in each year?
+  reference_sql: SELECT EXTRACT(YEAR FROM order_date) AS y, COUNT(*) AS n FROM orders GROUP BY 1
+- id: q-05
+  question: How many orders are there for each status?
+  reference_sql: SELECT status, COUNT(*) AS n FROM orders GROUP BY status
+- id: q-06
+  question: What share of all orders was cancelled?
+  reference_sql: SELECT COUNT(*) FILTER (WHERE status = 'cancelled') * 1.0 / COUNT(*) AS s FROM orders
+- id: q-07
+  question: What was our revenue in each quarter of 2025?
+  reference_sql: SELECT DATE_TRUNC('quarter', o.order_date) AS q, SUM(oi.quantity * oi.unit_price * (1 - oi.discount))
+    AS r FROM orders AS o JOIN order_items AS oi ON oi.order_id = o.order_id WHERE o.status = 'completed' AND EXTRACT(YEAR
+    FROM o.order_date) = 2025 GROUP BY 1
+- id: q-08
+  question: What was revenue by customer segment?
+  reference_sql: SELECT c.segment, SUM(oi.quantity * oi.unit_price * (1 - oi.discount)) AS r FROM orders AS o JOIN
+    order_items AS oi ON oi.order_id = o.order_id JOIN customers AS c ON c.customer_id = o.customer_id WHERE o.status
+    = 'completed' GROUP BY c.segment
+- id: q-09
+  question: Which three stores had the highest revenue? Give the store names and revenue.
+  reference_sql: SELECT s.store_id, s.store_name, SUM(oi.quantity * oi.unit_price * (1 - oi.discount)) AS r FROM
+    orders AS o JOIN order_items AS oi ON oi.order_id = o.order_id JOIN stores AS s ON s.store_id = o.store_id WHERE
+    o.status = 'completed' GROUP BY s.store_id, s.store_name ORDER BY r DESC LIMIT 3
+- id: q-10
+  question: How many returns do we have for each return reason?
+  reference_sql: SELECT reason, COUNT(*) AS n FROM returns GROUP BY reason
+- id: q-11
+  question: How many units did we sell in each category in completed orders?
+  reference_sql: SELECT p.category, SUM(oi.quantity) AS u FROM order_items AS oi JOIN orders AS o ON o.order_id
+    = oi.order_id JOIN products AS p ON p.product_id = oi.product_id WHERE o.status = 'completed' GROUP BY p.category
+- id: q-12
+  question: How many customers signed up in each year?
+  reference_sql: SELECT EXTRACT(YEAR FROM signup_date) AS y, COUNT(*) AS n FROM customers GROUP BY 1
+- id: q-13
+  question: How many different customers placed at least one order in 2024?
+  reference_sql: SELECT COUNT(DISTINCT customer_id) AS n FROM orders WHERE EXTRACT(YEAR FROM order_date) = 2024
+- id: q-14
+  question: How many customers placed orders in both 2024 and 2025?
+  reference_sql: SELECT COUNT(*) AS n FROM (SELECT customer_id FROM orders GROUP BY customer_id HAVING COUNT(DISTINCT
+    EXTRACT(YEAR FROM order_date)) = 2)
+- id: q-15
+  question: What is the average number of order lines per order?
+  reference_sql: SELECT AVG(n) AS a FROM (SELECT order_id, COUNT(*) AS n FROM order_items GROUP BY order_id)
+- id: q-16
+  question: How much money did discounts cost us in completed orders?
+  reference_sql: SELECT SUM(oi.quantity * oi.unit_price * oi.discount) AS d FROM order_items AS oi JOIN orders AS
+    o ON o.order_id = oi.order_id WHERE o.status = 'completed'
+- id: q-17
+  question: What was revenue by the customer's home region?
+  reference_sql: SELECT c.region, SUM(oi.quantity * oi.unit_price * (1 - oi.discount)) AS r FROM orders AS o JOIN
+    order_items AS oi ON oi.order_id = o.order_id JOIN customers AS c ON c.customer_id = o.customer_id WHERE o.status
+    = 'completed' GROUP BY c.region
+- id: q-18
+  question: What was revenue by store region?
+  reference_sql: SELECT s.region, SUM(oi.quantity * oi.unit_price * (1 - oi.discount)) AS r FROM orders AS o JOIN
+    order_items AS oi ON oi.order_id = o.order_id JOIN stores AS s ON s.store_id = o.store_id WHERE o.status = 'completed'
+    GROUP BY s.region
+- id: q-19
+  question: How many products were never ordered?
+  reference_sql: SELECT COUNT(*) AS n FROM products AS p LEFT JOIN order_items AS oi ON oi.product_id = p.product_id
+    WHERE oi.order_item_id IS NULL
+- id: q-20
+  question: What was the growth in revenue from 2024 to 2025 as a fraction of 2024 revenue?
+  reference_sql: WITH r AS (SELECT EXTRACT(YEAR FROM o.order_date) AS y, SUM(oi.quantity * oi.unit_price * (1 -
+    oi.discount)) AS v FROM orders AS o JOIN order_items AS oi ON oi.order_id = o.order_id WHERE o.status = 'completed'
+    GROUP BY 1) SELECT (b.v - a.v) / a.v AS g FROM r AS a CROSS JOIN r AS b WHERE a.y = 2024 AND b.y = 2025
+- id: q-21
+  question: How many orders of each status came through the online channel?
+  reference_sql: SELECT o.status, COUNT(*) AS n FROM orders AS o JOIN stores AS s ON s.store_id = o.store_id WHERE
+    s.channel = 'online' GROUP BY o.status
+- id: q-22
+  question: What fraction of returns were for defective items?
+  reference_sql: SELECT COUNT(*) FILTER (WHERE reason = 'defective') * 1.0 / COUNT(*) AS f FROM returns
+- id: q-23
+  question: How many order lines were returned in each category?
+  reference_sql: SELECT p.category, COUNT(DISTINCT r.order_item_id) AS n FROM returns AS r JOIN order_items AS oi
+    ON oi.order_item_id = r.order_item_id JOIN products AS p ON p.product_id = oi.product_id GROUP BY p.category
+- id: q-24
+  question: What is the average number of days between an order and its return?
+  reference_sql: SELECT AVG(r.return_date - o.order_date) AS d FROM returns AS r JOIN order_items AS oi ON oi.order_item_id
+    = r.order_item_id JOIN orders AS o ON o.order_id = oi.order_id
+- id: q-25
+  question: How many corporate customers are there in each region?
+  reference_sql: SELECT region, COUNT(*) AS n FROM customers WHERE segment = 'corporate' GROUP BY region
+- id: q-26
+  question: What was the total revenue from Toys in December 2025?
+  reference_sql: SELECT SUM(oi.quantity * oi.unit_price * (1 - oi.discount)) AS r FROM order_items AS oi JOIN orders
+    AS o ON o.order_id = oi.order_id JOIN products AS p ON p.product_id = oi.product_id WHERE o.status = 'completed'
+    AND p.category = 'Toys' AND o.order_date >= DATE '2025-12-01' AND o.order_date < DATE '2026-01-01'
+- id: q-27
+  question: In which month of 2025 did we have the most orders? Give the month and the number of orders.
+  reference_sql: SELECT DATE_TRUNC('month', order_date) AS m, COUNT(*) AS n FROM orders WHERE EXTRACT(YEAR FROM
+    order_date) = 2025 GROUP BY 1 ORDER BY n DESC, m LIMIT 1
+- id: q-28
+  question: What is the average value of a completed order?
+  reference_sql: SELECT AVG(v) AS a FROM (SELECT o.order_id, SUM(oi.quantity * oi.unit_price * (1 - oi.discount))
+    AS v FROM orders AS o JOIN order_items AS oi ON oi.order_id = o.order_id WHERE o.status = 'completed' GROUP
+    BY o.order_id)
+- id: q-29
+  question: What was revenue net of returned order lines?
+  reference_sql: SELECT SUM(oi.quantity * oi.unit_price * (1 - oi.discount)) AS r FROM order_items AS oi JOIN orders
+    AS o ON o.order_id = oi.order_id WHERE o.status = 'completed' AND oi.order_item_id NOT IN (SELECT order_item_id
+    FROM returns)
+- id: q-30
+  question: What was the best-selling product by units in each category in completed orders? Give category, product
+    name and units.
+  reference_sql: WITH u AS (SELECT p.category, p.product_name, SUM(oi.quantity) AS n FROM order_items AS oi JOIN
+    orders AS o ON o.order_id = oi.order_id JOIN products AS p ON p.product_id = oi.product_id WHERE o.status =
+    'completed' GROUP BY p.category, p.product_id, p.product_name) SELECT category, product_name, n FROM u QUALIFY
+    RANK() OVER (PARTITION BY category ORDER BY n DESC) = 1
+- id: q-31
+  question: How many customers have placed more than 20 orders?
+  reference_sql: SELECT COUNT(*) AS n FROM (SELECT customer_id FROM orders GROUP BY customer_id HAVING COUNT(*)
+    > 20)
+- id: q-32
+  question: What share of revenue came from each sales channel?
+  reference_sql: WITH r AS (SELECT s.channel, SUM(oi.quantity * oi.unit_price * (1 - oi.discount)) AS v FROM orders
+    AS o JOIN order_items AS oi ON oi.order_id = o.order_id JOIN stores AS s ON s.store_id = o.store_id WHERE o.status
+    = 'completed' GROUP BY s.channel) SELECT channel, v / SUM(v) OVER () AS share FROM r
+- id: q-33
+  question: What is the cancellation rate for each store? Give the store name and the rate.
+  reference_sql: SELECT s.store_id, s.store_name, COUNT(*) FILTER (WHERE o.status = 'cancelled') * 1.0 / COUNT(*)
+    AS rate FROM orders AS o JOIN stores AS s ON s.store_id = o.store_id GROUP BY s.store_id, s.store_name
+- id: q-34
+  question: What is the most expensive product by list price? Give its name and price.
+  reference_sql: SELECT product_id, product_name, unit_price FROM products ORDER BY unit_price DESC LIMIT 1
+- id: q-35
+  question: How many pending orders are there for each customer segment?
+  reference_sql: SELECT c.segment, COUNT(*) AS n FROM orders AS o JOIN customers AS c ON c.customer_id = o.customer_id
+    WHERE o.status = 'pending' GROUP BY c.segment
+- id: q-36
+  question: What was the running total of revenue by month in 2024?
+  reference_sql: WITH m AS (SELECT DATE_TRUNC('month', o.order_date) AS mo, SUM(oi.quantity * oi.unit_price * (1
+    - oi.discount)) AS r FROM orders AS o JOIN order_items AS oi ON oi.order_id = o.order_id WHERE o.status = 'completed'
+    AND EXTRACT(YEAR FROM o.order_date) = 2024 GROUP BY 1) SELECT mo, SUM(r) OVER (ORDER BY mo) AS total FROM m

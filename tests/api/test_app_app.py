@@ -183,6 +183,20 @@ def test_a_run_over_the_deadline_is_a_504(make_client: Any, monkeypatch: pytest.
         assert client.post("/api/chat", json={"question": "Raft?"}).status_code == 504
 
 
+def test_a_failed_model_provider_is_a_502(make_client: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    from hermi_rag.agent.nodes import Nodes
+    from hermi_rag.llm.http import LLMError
+
+    async def fail(*_: Any) -> Any:
+        raise LLMError("provider is unavailable at internal-host")
+
+    monkeypatch.setattr(Nodes, "_ask", fail)
+    with make_client() as client:
+        response = client.post("/api/chat", json={"question": "Raft?"})
+    assert response.status_code == 502
+    assert "internal-host" not in response.text
+
+
 def test_readiness_follows_the_index(make_client: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     from hermi_rag.bootstrap import Components
 
