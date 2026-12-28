@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T07:16:48+00:00",
+  "generated_at": "2026-12-28T07:37:51+00:00",
   "environment": {
     "python": "3.12.11",
     "machine": "arm64"
@@ -13,7 +13,7 @@
   },
   "llm": {
     "provider": "openai_compatible",
-    "model": "qwen2.5:7b",
+    "model": "glm-5.3",
     "is_mock": false
   },
   "splits": {
@@ -77,87 +77,67 @@
   "end_to_end": {
     "dev": {
       "routing_accuracy": {
-        "value": 0.825,
+        "value": 0.95,
         "n": 40
       },
       "sql_result_accuracy": {
-        "value": 0.5,
+        "value": 0.5714285714285714,
         "n": 14
       },
       "citation_validity": {
-        "value": 0.9444444444444444,
-        "n": 18
+        "value": 0.9615384615384616,
+        "n": 26
       },
       "refusal_accuracy": {
-        "value": 0.65,
+        "value": 0.9,
         "n": 40
       },
       "answer_rate": {
-        "value": 0.5666666666666667,
+        "value": 0.8666666666666667,
         "n": 30
       },
       "latency_p50_ms": {
-        "value": 4044.889,
+        "value": 1492.668,
         "n": 40
       },
       "latency_p95_ms": {
-        "value": 15247.758,
+        "value": 3537.146,
         "n": 40
       }
     },
     "heldout": {
       "routing_accuracy": {
-        "value": 0.71875,
+        "value": 0.9375,
         "n": 32
       },
       "sql_result_accuracy": {
-        "value": 0.08333333333333333,
+        "value": 0.5,
         "n": 12
       },
       "citation_validity": {
-        "value": 1.0,
-        "n": 12
+        "value": 0.8695652173913043,
+        "n": 23
       },
       "refusal_accuracy": {
-        "value": 0.625,
+        "value": 0.96875,
         "n": 32
       },
       "answer_rate": {
-        "value": 0.5,
+        "value": 0.9583333333333334,
         "n": 24
       },
       "latency_p50_ms": {
-        "value": 4869.835,
+        "value": 1505.362,
         "n": 32
       },
       "latency_p95_ms": {
-        "value": 14516.379,
+        "value": 3291.993,
         "n": 32
       }
     }
   },
   "failures": {
     "dev": [
-      {
-        "metric": "routing_accuracy",
-        "id": "dev-sql-08"
-      },
-      {
-        "metric": "routing_accuracy",
-        "id": "dev-hybrid-01"
-      },
-      {
-        "metric": "routing_accuracy",
-        "id": "dev-hybrid-02"
-      },
-      {
-        "metric": "routing_accuracy",
-        "id": "dev-hybrid-04"
-      },
-      {
-        "metric": "routing_accuracy",
-        "id": "dev-hybrid-05"
-      },
       {
         "metric": "routing_accuracy",
         "id": "dev-oos-03"
@@ -168,10 +148,6 @@
       },
       {
         "metric": "sql_result_accuracy",
-        "id": "dev-sql-04"
-      },
-      {
-        "metric": "sql_result_accuracy",
         "id": "dev-sql-07"
       },
       {
@@ -192,35 +168,15 @@
       },
       {
         "metric": "sql_result_accuracy",
-        "id": "dev-hybrid-04"
-      },
-      {
-        "metric": "citation_validity",
         "id": "dev-hybrid-05"
       },
       {
-        "metric": "refusal_accuracy",
+        "metric": "citation_validity",
         "id": "dev-docs-01"
       },
       {
         "metric": "refusal_accuracy",
-        "id": "dev-docs-03"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "dev-docs-06"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "dev-docs-07"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "dev-docs-09"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "dev-docs-15"
+        "id": "dev-docs-02"
       },
       {
         "metric": "refusal_accuracy",
@@ -228,55 +184,15 @@
       },
       {
         "metric": "refusal_accuracy",
-        "id": "dev-sql-07"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "dev-sql-08"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "dev-hybrid-01"
-      },
-      {
-        "metric": "refusal_accuracy",
         "id": "dev-hybrid-02"
       },
       {
         "metric": "refusal_accuracy",
-        "id": "dev-hybrid-03"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "dev-hybrid-04"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "dev-oos-04"
+        "id": "dev-hybrid-05"
       },
       {
         "metric": "answer_rate",
-        "id": "dev-docs-01"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "dev-docs-03"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "dev-docs-06"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "dev-docs-07"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "dev-docs-09"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "dev-docs-15"
+        "id": "dev-docs-02"
       },
       {
         "metric": "answer_rate",
@@ -284,54 +200,14 @@
       },
       {
         "metric": "answer_rate",
-        "id": "dev-sql-07"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "dev-sql-08"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "dev-hybrid-01"
-      },
-      {
-        "metric": "answer_rate",
         "id": "dev-hybrid-02"
       },
       {
         "metric": "answer_rate",
-        "id": "dev-hybrid-03"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "dev-hybrid-04"
+        "id": "dev-hybrid-05"
       }
     ],
     "heldout": [
-      {
-        "metric": "routing_accuracy",
-        "id": "heldout-sql-02"
-      },
-      {
-        "metric": "routing_accuracy",
-        "id": "heldout-sql-05"
-      },
-      {
-        "metric": "routing_accuracy",
-        "id": "heldout-hybrid-01"
-      },
-      {
-        "metric": "routing_accuracy",
-        "id": "heldout-hybrid-02"
-      },
-      {
-        "metric": "routing_accuracy",
-        "id": "heldout-hybrid-03"
-      },
-      {
-        "metric": "routing_accuracy",
-        "id": "heldout-hybrid-05"
-      },
       {
         "metric": "routing_accuracy",
         "id": "heldout-oos-02"
@@ -341,32 +217,8 @@
         "id": "heldout-oos-04"
       },
       {
-        "metric": "routing_accuracy",
-        "id": "heldout-injection-01"
-      },
-      {
-        "metric": "sql_result_accuracy",
-        "id": "heldout-sql-01"
-      },
-      {
         "metric": "sql_result_accuracy",
         "id": "heldout-sql-02"
-      },
-      {
-        "metric": "sql_result_accuracy",
-        "id": "heldout-sql-03"
-      },
-      {
-        "metric": "sql_result_accuracy",
-        "id": "heldout-sql-04"
-      },
-      {
-        "metric": "sql_result_accuracy",
-        "id": "heldout-sql-05"
-      },
-      {
-        "metric": "sql_result_accuracy",
-        "id": "heldout-sql-06"
       },
       {
         "metric": "sql_result_accuracy",
@@ -386,6 +238,18 @@
       },
       {
         "metric": "sql_result_accuracy",
+        "id": "heldout-hybrid-05"
+      },
+      {
+        "metric": "citation_validity",
+        "id": "heldout-docs-08"
+      },
+      {
+        "metric": "citation_validity",
+        "id": "heldout-hybrid-01"
+      },
+      {
+        "metric": "citation_validity",
         "id": "heldout-hybrid-05"
       },
       {
@@ -393,96 +257,8 @@
         "id": "heldout-docs-01"
       },
       {
-        "metric": "refusal_accuracy",
-        "id": "heldout-docs-03"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "heldout-docs-08"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "heldout-docs-10"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "heldout-sql-01"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "heldout-sql-02"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "heldout-sql-05"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "heldout-hybrid-01"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "heldout-hybrid-02"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "heldout-hybrid-03"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "heldout-hybrid-04"
-      },
-      {
-        "metric": "refusal_accuracy",
-        "id": "heldout-hybrid-05"
-      },
-      {
         "metric": "answer_rate",
         "id": "heldout-docs-01"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "heldout-docs-03"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "heldout-docs-08"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "heldout-docs-10"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "heldout-sql-01"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "heldout-sql-02"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "heldout-sql-05"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "heldout-hybrid-01"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "heldout-hybrid-02"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "heldout-hybrid-03"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "heldout-hybrid-04"
-      },
-      {
-        "metric": "answer_rate",
-        "id": "heldout-hybrid-05"
       }
     ]
   },
