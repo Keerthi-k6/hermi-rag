@@ -1,7 +1,7 @@
 # Morning report
 
-The app works end to end with the mock LLM. The Docker image, real LLM providers and AWS steps are untested, and the
-mock's answers are weak.
+The app works end to end with the mock LLM, both directly and in Docker. Real LLM providers and the AWS steps are
+untested, and the mock's answers are weak.
 
 ## What works
 
@@ -12,6 +12,8 @@ mock's answers are weak.
 | Ruff, mypy strict | clean |
 | Install and all checks from a fresh clone | passed, using this repo's cache of public packages |
 | App in a browser | docs, SQL, hybrid, refusal, evals and offline states work; screenshots in `docs/` |
+| Docker Compose stack | builds and starts; SQL and hybrid questions answered using the Qdrant server |
+| `npm audit` | 0 vulnerabilities, after upgrading Vitest |
 | Code and security reviews | done by separate agents; most findings fixed, the rest listed in D15 |
 
 ## Real metrics
@@ -47,16 +49,13 @@ templates. Two metrics were redefined during the build; see D12 and D13.
 
 ## Unverified
 
-- **Docker:** the image was never built. Only `docker build --check` and `docker compose config` passed.
 - **Real LLMs:** OpenAI, Anthropic and Ollama were tested against fake HTTP responses only.
-- **Qdrant server, Langfuse and OTLP export:** only in-process Qdrant was run.
+- **Langfuse and OTLP export:** never sent to a real server.
 - **CI and AWS:** the workflow has never run, and nobody has tried the AWS steps.
 - **Cost:** not measured.
 
 ## Known issues
 
-- `npm ci` reported 3 vulnerabilities (1 moderate, 2 critical). The audit service was blocked, so they were not
-  looked into. Run `npm audit` in `frontend/` before publishing.
 - There is no authentication or rate limiting, and SQL runs inside the API process.
 - The grounding check compares words and numbers, not meaning.
 - The coding tool adds a `Co-authored-by: Grok Build` line to every commit.

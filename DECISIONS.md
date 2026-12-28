@@ -40,12 +40,12 @@ App Runner is closed to new customers, and AWS recommends ECS Express Mode. Chec
 
 ## D9. `uv.lock` comes from public PyPI
 
-The package hosts became reachable while the VPN was off, and the lockfile and full install were made then.
+The package hosts became reachable on another network, and the lockfile and full install were made then.
 
-## D10. No image build on this machine
+## D10. The Docker image was built last
 
-`docker build` needs the package hosts, which were blocked again when the image was ready to build. Only
-`docker build --check` and `docker compose config` were run.
+The package hosts were blocked when the Dockerfile was written, so it was only checked for syntax at first. The image
+was built and the Compose stack tested once they were reachable.
 
 ## D11. The mock is tuned on dev only
 
