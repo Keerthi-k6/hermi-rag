@@ -3,12 +3,21 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from hermi_rag.models import Chunk, RetrievalMode, RetrievedChunk, SearchFilters, SqlResult, Usage
 from hermi_rag.ports import Completion, Message
+from hermi_rag.sql.generate import build_database
+
+
+@pytest.fixture(scope="session")
+def retail_database(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    path = tmp_path_factory.mktemp("shared") / "retail.duckdb"
+    build_database(path)
+    return path
 
 
 class ScriptedLLM:

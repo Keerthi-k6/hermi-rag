@@ -5,7 +5,6 @@ from pathlib import Path
 import pytest
 import yaml
 
-from hermi_rag.config import Settings
 from hermi_rag.sql.examples import EXAMPLES, similar_examples
 from hermi_rag.sql.executor import DuckDBExecutor
 from hermi_rag.sql.schema import SCHEMA_PROMPT, linked_schema
@@ -21,8 +20,10 @@ QUESTIONS = [
 
 
 @pytest.mark.parametrize(("question", "sql"), EXAMPLES, ids=lambda value: value[:30])
-def test_example_runs_and_is_not_an_evaluation_question(question: str, sql: str) -> None:
-    result = DuckDBExecutor(Settings(_env_file=None).db_path).execute_sync(sql)
+def test_example_runs_and_is_not_an_evaluation_question(
+    question: str, sql: str, retail_database: Path
+) -> None:
+    result = DuckDBExecutor(retail_database).execute_sync(sql)
     assert not result.error and result.rows
     words = set(content_tokens(question))
     for item in QUESTIONS:

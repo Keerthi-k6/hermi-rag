@@ -25,7 +25,7 @@ from .retrieval.chunking import searchable_text
 from .retrieval.fastembed_models import FastEmbedEmbedder, FastEmbedReranker
 from .retrieval.qdrant_store import QdrantVectorStore
 from .sql import SqlWorkerPool
-from .sql.generate import build_database
+from .sql.generate import ensure_database
 
 
 @dataclass(frozen=True)
@@ -53,8 +53,7 @@ class Components:
 
 
 async def build_components(settings: Settings) -> Components:
-    if not settings.db_path.exists():
-        build_database(settings.db_path)
+    ensure_database(settings.db_path)
     retriever, store, size = await build_index(settings)
     # Starting a worker blocks until its database is open.
     sql = await asyncio.to_thread(

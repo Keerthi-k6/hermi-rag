@@ -26,6 +26,7 @@ from ..models import Answer, ChatRequest, RetrievalMode, RetrievedChunk, Route, 
 from ..observability.recorder import Recorder, discard
 from ..ports import LLM, SqlExecutor
 from ..sql import SqlWorkerPool
+from ..sql.generate import ensure_database
 from .cost import Price, find_price
 from .metrics import percentile
 from .runner import sql_matches
@@ -138,7 +139,9 @@ async def run(split: str, names: Sequence[str], repeats: int) -> dict[str, Any]:
     raw = yaml.safe_load((QUESTIONS / f"{split}.yaml").read_text(encoding="utf-8"))
     items = TypeAdapter(list[SqlItem]).validate_python(raw)
     llm = build_llm(settings)
-    sql = SqlWorkerPool(settings.db_path, workers=CONCURRENCY, max_rows=settings.sql_max_rows)
+    sql = SqlWorkerPool(
+        ensure_database(settings.db_path), workers=CONCURRENCY, max_rows=settings.sql_max_rows
+    )
     report: dict[str, Any] = {
         "split": split,
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),

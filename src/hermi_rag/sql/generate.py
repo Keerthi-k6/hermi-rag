@@ -246,6 +246,13 @@ def build_database(path: Path, seed: int = DEFAULT_SEED, *, overwrite: bool = Fa
         partial.unlink(missing_ok=True)
 
 
+def ensure_database(path: Path) -> Path:
+    """Build the database if it does not exist yet."""
+    if not path.exists():
+        build_database(path)
+    return path
+
+
 def _load(connection: Any, data: RetailData) -> None:
     for statement in DDL:
         connection.execute(statement)

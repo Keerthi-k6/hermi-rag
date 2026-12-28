@@ -13,6 +13,7 @@ from pathlib import Path
 
 from ..config import Settings
 from ..sql.executor import DuckDBExecutor
+from ..sql.generate import ensure_database
 from .golden import GoldenItem, load_golden
 
 GOLDEN = Path("evals/golden")
@@ -30,10 +31,10 @@ def frozen_digest(golden: Path = GOLDEN) -> str | None:
     return path.read_text(encoding="utf-8").strip() if path.exists() else None
 
 
-def problems(items: list[GoldenItem], docs: Path = DOCS) -> list[str]:
+def problems(items: list[GoldenItem], database: Path, docs: Path = DOCS) -> list[str]:
     """Mistakes the schema cannot catch: repeats, unknown documents and reference SQL that does not run."""
     known = {path.stem for path in docs.glob("*.md")} - {"README"}
-    sql = DuckDBExecutor(Settings().db_path)
+    sql = DuckDBExecutor(database)
     found = []
     for field in ("id", "question"):
         counts = Counter(str(getattr(item, field)).strip().lower() for item in items)
@@ -55,7 +56,7 @@ def main() -> None:
     args = parser.parse_args()
     splits = {split: load_golden(GOLDEN, split) for split in ("dev", "heldout")}
     items = [item for split in splits.values() for item in split]
-    if found := problems(items):
+    if found := problems(items, ensure_database(Settings().db_path)):
         raise SystemExit("\n".join(found))
     for split, questions in splits.items():
         routes = Counter(str(item.expected_route) for item in questions)
