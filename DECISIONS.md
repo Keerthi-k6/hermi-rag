@@ -1,20 +1,13 @@
 # Decisions
 
-## D1. Public package downloads are blocked on the build machine
+## D1. Public package downloads were blocked for part of the build
 
-**Observed:** `registry.npmjs.org` and `files.pythonhosted.org` reset the TLS connection on every attempt.
-`pypi.org` (index only), GitHub, Hugging Face and Docker Hub respond. A VPN is active, so this looks like a
-network policy, though that was not confirmed.
+**Observed:** `registry.npmjs.org` and `files.pythonhosted.org` reset every connection on the first network used.
 
-**Choice:** do not bypass it. No VPN changes, third-party mirrors or tunnels, and no private registry, since the
-project brief excludes one. Instead:
+**Choice:** do not bypass it with mirrors, tunnels or a private registry. Core logic was built and tested from packages
+already in the local public caches, with thin adapters around the missing ones.
 
-- Install offline from packages already in the local uv and npm caches that were fetched from public PyPI and npm.
-- Poll both hosts and run the full install if they become reachable.
-- Keep core logic free of the missing packages, with thin adapters around them.
-
-**Consequence:** FastAPI, LangGraph, Qdrant client, DuckDB, FastEmbed and NumPy are not in the public cache. Code
-that needs them is unverified until a public install works. Their tests are not faked or silently skipped.
+**Outcome:** both hosts worked later on another network. The full install, all tests and the evals then ran.
 
 ## D2. One Python package at the repo root
 
@@ -51,8 +44,8 @@ The package hosts became reachable while the VPN was off, and the lockfile and f
 
 ## D10. No image build on this machine
 
-`docker build` would fetch packages from the blocked hosts by another network path. Only `docker build --check` and
-`docker compose config` were run.
+`docker build` needs the package hosts, which were blocked again when the image was ready to build. Only
+`docker build --check` and `docker compose config` were run.
 
 ## D11. The mock is tuned on dev only
 
@@ -64,3 +57,18 @@ The first run scored SQL at 0.429 on dev (n=14) and 0.000 on held-out (n=12). Re
 correct answers marked wrong. The scorer now requires row order only when the reference has a `LIMIT`, and ignores
 `_id` columns that the answer left out. This loosens the metric, so later scores are not comparable with that run.
 Held-out failures were not inspected.
+
+## D13. `citation_validity` redefined after review
+
+It used to rerun the guardrail on answers that had just passed it, so it was always 1.000. It now compares citations
+with the golden labels. Scores before and after are not comparable. SQL scoring was tightened at the same time: values
+below 1 are compared to four decimals, because two decimals accepted a wrong return rate.
+
+## D14. The mock lists up to 12 SQL rows
+
+It listed 5, which silently dropped the sixth product category from an answer.
+
+## D15. Review findings not fixed
+
+Left out for size or because they need a deployment to matter: SQL in a separate process, rate and concurrency limits,
+trace file rotation, image digests and commit-pinned CI actions, and partial eval reports after a provider error.
