@@ -5,10 +5,10 @@ import httpx
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from data_rag_agent.config import Settings
-from data_rag_agent.llm.factory import build_llm
-from data_rag_agent.llm.http import AnthropicMessages, LLMError, OpenAIChat
-from data_rag_agent.ports import Message
+from hermi_rag.config import Settings
+from hermi_rag.llm.factory import build_llm
+from hermi_rag.llm.http import AnthropicMessages, LLMError, OpenAIChat
+from hermi_rag.ports import Message
 
 MESSAGES = [Message(role="system", content="rules"), Message(role="user", content="hello there")]
 OPENAI_REPLY = {

@@ -5,11 +5,11 @@ from typing import Any
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from data_rag_agent.config import Settings
-from data_rag_agent.models import Answer, Route, Usage
-from data_rag_agent.observability.otel import configure_tracing, langfuse_target, traces_url
-from data_rag_agent.observability.recorder import Recorder, write_json
-from data_rag_agent.observability.redact import MASK, redact
+from hermi_rag.config import Settings
+from hermi_rag.models import Answer, Route, Usage
+from hermi_rag.observability.otel import configure_tracing, langfuse_target, traces_url
+from hermi_rag.observability.recorder import Recorder, write_json
+from hermi_rag.observability.redact import MASK, redact
 
 
 @pytest.mark.parametrize(

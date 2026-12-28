@@ -1,4 +1,4 @@
-# Data RAG Agent
+# Hermi
 
 Ask questions about data engineering, distributed systems and ML docs, about a retail database, or about both at
 once. Answers cite their sources, and an answer that can't be checked against its sources is refused.
@@ -164,10 +164,10 @@ headers, including those of load balancer health checks. Once authentication is 
 
 ```sh
 aws ecs create-express-gateway-service \
-  --service-name data-rag-agent \
+  --service-name hermi-rag \
   --execution-role-arn arn:aws:iam::<account>:role/ecsTaskExecutionRole \
   --infrastructure-role-arn arn:aws:iam::<account>:role/ecsInfrastructureRoleForExpressServices \
-  --primary-container '{"image":"<account>.dkr.ecr.<region>.amazonaws.com/data-rag-agent:latest","containerPort":8000}' \
+  --primary-container '{"image":"<account>.dkr.ecr.<region>.amazonaws.com/hermi-rag:latest","containerPort":8000}' \
   --cpu 2 --memory 4 \
   --health-check-path /api/health \
   --monitor-resources

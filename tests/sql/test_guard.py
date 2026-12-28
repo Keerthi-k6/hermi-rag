@@ -8,7 +8,7 @@ import pytest
 import sqlglot
 from sqlglot import exp
 
-from data_rag_agent.sql.guard import MAX_SQL_LENGTH, SqlRejected, validate
+from hermi_rag.sql.guard import MAX_SQL_LENGTH, SqlRejected, validate
 
 ACCEPTED = [
     "SELECT * FROM orders",

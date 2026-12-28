@@ -25,7 +25,7 @@ def configure_tracing(settings: Settings) -> bool:
         BatchSpanProcessor,
     )
 
-    provider = TracerProvider(resource=Resource.create({"service.name": "data-rag-agent"}))
+    provider = TracerProvider(resource=Resource.create({"service.name": "hermi-rag"}))
     for endpoint, headers in targets:
         provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint, headers=headers)))
     trace.set_tracer_provider(provider)

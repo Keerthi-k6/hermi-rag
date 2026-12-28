@@ -1,4 +1,4 @@
-// Mirrors src/data_rag_agent/models.py. Field names stay snake_case to match the JSON.
+// Mirrors src/hermi_rag/models.py. Field names stay snake_case to match the JSON.
 
 export const ROUTES = ["docs", "sql", "hybrid", "refuse"] as const;
 export type Route = (typeof ROUTES)[number];

@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from data_rag_agent.config import Settings
-from data_rag_agent.models import RetrievalMode, SqlResult
+from hermi_rag.config import Settings
+from hermi_rag.models import RetrievalMode, SqlResult
 
 pytestmark = pytest.mark.app
 
@@ -21,10 +21,10 @@ ROWS = SqlResult(sql="SELECT 42", columns=["n"], rows=[[42]], row_count=1)
 def make_client(tmp_path: Path, scripted_llm: Any, fixed_retriever: Any, scripted_sql: Any) -> Any:
     from fastapi.testclient import TestClient
 
-    from data_rag_agent.agent.graph import Agent
-    from data_rag_agent.agent.nodes import Nodes
-    from data_rag_agent.api.app import create_app
-    from data_rag_agent.bootstrap import Components
+    from hermi_rag.agent.graph import Agent
+    from hermi_rag.agent.nodes import Nodes
+    from hermi_rag.api.app import create_app
+    from hermi_rag.bootstrap import Components
 
     def make(**replies: list[str]) -> Any:
         llm, retriever, sql = scripted_llm(**replies), fixed_retriever(FACT), scripted_sql(ROWS)

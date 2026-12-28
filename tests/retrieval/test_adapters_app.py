@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from data_rag_agent.models import Chunk, SearchFilters
-from data_rag_agent.retrieval.fastembed_models import FastEmbedEmbedder, FastEmbedReranker
-from data_rag_agent.retrieval.qdrant_store import IN_MEMORY, QdrantVectorStore
+from hermi_rag.models import Chunk, SearchFilters
+from hermi_rag.retrieval.fastembed_models import FastEmbedEmbedder, FastEmbedReranker
+from hermi_rag.retrieval.qdrant_store import IN_MEMORY, QdrantVectorStore
 
 pytestmark = pytest.mark.app
 

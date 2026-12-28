@@ -279,68 +279,6 @@ wheels = [
 ]
 
 [[package]]
-name = "data-rag-agent"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "httpx" },
-    { name = "opentelemetry-api" },
-    { name = "pydantic" },
-    { name = "pydantic-settings" },
-    { name = "pyyaml" },
-    { name = "sqlglot" },
-]
-
-[package.optional-dependencies]
-app = [
-    { name = "duckdb" },
-    { name = "fastapi" },
-    { name = "fastembed" },
-    { name = "langgraph" },
-    { name = "opentelemetry-exporter-otlp-proto-http" },
-    { name = "opentelemetry-sdk" },
-    { name = "qdrant-client" },
-    { name = "uvicorn" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "mypy" },
-    { name = "pytest" },
-    { name = "pytest-asyncio" },
-    { name = "ruff" },
-    { name = "types-pyyaml" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "duckdb", marker = "extra == 'app'", specifier = ">=1.2" },
-    { name = "fastapi", marker = "extra == 'app'", specifier = ">=0.132" },
-    { name = "fastembed", marker = "extra == 'app'", specifier = ">=0.6" },
-    { name = "httpx", specifier = ">=0.28" },
-    { name = "langgraph", marker = "extra == 'app'", specifier = ">=0.5" },
-    { name = "opentelemetry-api", specifier = ">=1.30" },
-    { name = "opentelemetry-exporter-otlp-proto-http", marker = "extra == 'app'", specifier = ">=1.30" },
-    { name = "opentelemetry-sdk", marker = "extra == 'app'", specifier = ">=1.30" },
-    { name = "pydantic", specifier = ">=2.11,<3" },
-    { name = "pydantic-settings", specifier = ">=2.9" },
-    { name = "pyyaml", specifier = ">=6.0" },
-    { name = "qdrant-client", marker = "extra == 'app'", specifier = ">=1.13" },
-    { name = "sqlglot", specifier = ">=30.41,<31" },
-    { name = "uvicorn", marker = "extra == 'app'", specifier = ">=0.34" },
-]
-provides-extras = ["app"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "mypy", specifier = ">=1.16" },
-    { name = "pytest", specifier = ">=8.4" },
-    { name = "pytest-asyncio", specifier = ">=1.0" },
-    { name = "ruff", specifier = ">=0.12" },
-    { name = "types-pyyaml" },
-]
-
-[[package]]
 name = "distro"
 version = "1.9.0"
 source = { registry = "https://pypi.org/simple" }
@@ -531,6 +469,68 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/e7/85/7c366e69d84c17bb778fe41419e1fbcce3033d5b7ce29bbffff0a98b859f/h2-4.4.1.tar.gz", hash = "sha256:4e866ffb1a869ae14dd9b5e6beb5c24a13da0495ad72b65925ded182521c1516", size = 2157281, upload-time = "2026-08-03T11:45:09.509Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/7e/22/e85faf23bd72a92d1921e37d674ca56eb298a3c8be31fdecef0ff2b3aaac/h2-4.4.1-py3-none-any.whl", hash = "sha256:0e25f1462b23c9cb82d9eb02e28bc706dac2a68cb457c6a0d74d63c8a2a5d0e6", size = 62636, upload-time = "2026-08-03T11:44:59.164Z" },
+]
+
+[[package]]
+name = "hermi-rag"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "httpx" },
+    { name = "opentelemetry-api" },
+    { name = "pydantic" },
+    { name = "pydantic-settings" },
+    { name = "pyyaml" },
+    { name = "sqlglot" },
+]
+
+[package.optional-dependencies]
+app = [
+    { name = "duckdb" },
+    { name = "fastapi" },
+    { name = "fastembed" },
+    { name = "langgraph" },
+    { name = "opentelemetry-exporter-otlp-proto-http" },
+    { name = "opentelemetry-sdk" },
+    { name = "qdrant-client" },
+    { name = "uvicorn" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "mypy" },
+    { name = "pytest" },
+    { name = "pytest-asyncio" },
+    { name = "ruff" },
+    { name = "types-pyyaml" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "duckdb", marker = "extra == 'app'", specifier = ">=1.2" },
+    { name = "fastapi", marker = "extra == 'app'", specifier = ">=0.132" },
+    { name = "fastembed", marker = "extra == 'app'", specifier = ">=0.6" },
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "langgraph", marker = "extra == 'app'", specifier = ">=0.5" },
+    { name = "opentelemetry-api", specifier = ">=1.30" },
+    { name = "opentelemetry-exporter-otlp-proto-http", marker = "extra == 'app'", specifier = ">=1.30" },
+    { name = "opentelemetry-sdk", marker = "extra == 'app'", specifier = ">=1.30" },
+    { name = "pydantic", specifier = ">=2.11,<3" },
+    { name = "pydantic-settings", specifier = ">=2.9" },
+    { name = "pyyaml", specifier = ">=6.0" },
+    { name = "qdrant-client", marker = "extra == 'app'", specifier = ">=1.13" },
+    { name = "sqlglot", specifier = ">=30.41,<31" },
+    { name = "uvicorn", marker = "extra == 'app'", specifier = ">=0.34" },
+]
+provides-extras = ["app"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "mypy", specifier = ">=1.16" },
+    { name = "pytest", specifier = ">=8.4" },
+    { name = "pytest-asyncio", specifier = ">=1.0" },
+    { name = "ruff", specifier = ">=0.12" },
+    { name = "types-pyyaml" },
 ]
 
 [[package]]

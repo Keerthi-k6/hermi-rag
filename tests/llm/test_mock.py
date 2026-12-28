@@ -3,11 +3,11 @@ import json
 import pytest
 import sqlglot
 
-from data_rag_agent.agent.guardrails import grounding_problems
-from data_rag_agent.agent.prompts import CANNOT_ANSWER, INSUFFICIENT, synthesis_messages
-from data_rag_agent.llm.mock import MockLLM, route, synthesize
-from data_rag_agent.llm.mock_sql import write_sql
-from data_rag_agent.models import Chunk, RetrievedChunk, SqlResult
+from hermi_rag.agent.guardrails import grounding_problems
+from hermi_rag.agent.prompts import CANNOT_ANSWER, INSUFFICIENT, synthesis_messages
+from hermi_rag.llm.mock import MockLLM, route, synthesize
+from hermi_rag.llm.mock_sql import write_sql
+from hermi_rag.models import Chunk, RetrievedChunk, SqlResult
 
 TEXT = (
     "A quorum write waits for a majority of replicas. This lets reads see the newest value after a failure."

@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from data_rag_agent.models import ChatRequest, Route, SqlResult
+from hermi_rag.models import ChatRequest, Route, SqlResult
 
 pytestmark = pytest.mark.app
 
@@ -15,8 +15,8 @@ ROWS = SqlResult(sql="SELECT 42", columns=["n"], rows=[[42]], row_count=1)
 
 
 def build(llm: Any, retriever: Any, sql: Any) -> Any:
-    from data_rag_agent.agent.graph import Agent
-    from data_rag_agent.agent.nodes import Nodes
+    from hermi_rag.agent.graph import Agent
+    from hermi_rag.agent.nodes import Nodes
 
     return Agent(Nodes(llm, retriever, sql, max_retries=1))
 

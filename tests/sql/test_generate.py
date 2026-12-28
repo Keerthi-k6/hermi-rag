@@ -11,8 +11,8 @@ from typing import Any
 
 import pytest
 
-from data_rag_agent.sql.generate import RetailData, generate_retail_data, main
-from data_rag_agent.sql.schema import TABLES
+from hermi_rag.sql.generate import RetailData, generate_retail_data, main
+from hermi_rag.sql.schema import TABLES
 
 COLUMN_INDEX = {table.name: {c.name: i for i, c in enumerate(table.columns)} for table in TABLES}
 

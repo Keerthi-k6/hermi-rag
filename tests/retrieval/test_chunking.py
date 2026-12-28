@@ -1,8 +1,8 @@
 import pytest
 from pydantic import ValidationError
 
-from data_rag_agent.models import Chunk, Document
-from data_rag_agent.retrieval import ChunkingConfig, chunk_document, chunk_documents
+from hermi_rag.models import Chunk, Document
+from hermi_rag.retrieval import ChunkingConfig, chunk_document, chunk_documents
 
 
 def chunk(text: str, size: int = 10, overlap: int = 0) -> list[Chunk]:

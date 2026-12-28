@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from data_rag_agent.evals.metrics import citations_valid, percentile, recall_at_k, reciprocal_rank, same_rows
-from data_rag_agent.evals.report import render_markdown, update_readme
-from data_rag_agent.models import Answer, Citation, Route
+from hermi_rag.evals.metrics import citations_valid, percentile, recall_at_k, reciprocal_rank, same_rows
+from hermi_rag.evals.report import render_markdown, update_readme
+from hermi_rag.models import Answer, Citation, Route
 
 
 def test_recall_counts_each_document_once_and_stops_at_k() -> None:

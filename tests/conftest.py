@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 
-from data_rag_agent.models import Chunk, RetrievalMode, RetrievedChunk, SearchFilters, SqlResult, Usage
-from data_rag_agent.ports import Completion, Message
+from hermi_rag.models import Chunk, RetrievalMode, RetrievedChunk, SearchFilters, SqlResult, Usage
+from hermi_rag.ports import Completion, Message
 
 
 class ScriptedLLM:

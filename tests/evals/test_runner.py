@@ -2,10 +2,10 @@ from pathlib import Path
 
 import pytest
 
-from data_rag_agent.config import Settings
-from data_rag_agent.evals.golden import SPLITS, GoldenItem, load_golden
-from data_rag_agent.evals.runner import lexical_retriever, score_answers, score_retrieval, sql_matches
-from data_rag_agent.models import Answer, Citation, RetrievalMode, Route, SearchFilters, SqlResult
+from hermi_rag.config import Settings
+from hermi_rag.evals.golden import SPLITS, GoldenItem, load_golden
+from hermi_rag.evals.runner import lexical_retriever, score_answers, score_retrieval, sql_matches
+from hermi_rag.models import Answer, Citation, RetrievalMode, Route, SearchFilters, SqlResult
 
 
 async def test_configured_chunk_size_reaches_the_retriever() -> None:

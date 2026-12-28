@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from data_rag_agent.retrieval import DocumentLoadError, load_documents
+from hermi_rag.retrieval import DocumentLoadError, load_documents
 
 
 def write(directory: Path, name: str, front_matter: str, body: str = "Body.") -> None:

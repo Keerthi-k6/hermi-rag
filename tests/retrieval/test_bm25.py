@@ -2,9 +2,9 @@ import math
 
 import pytest
 
-from data_rag_agent.models import Chunk, SearchFilters
-from data_rag_agent.retrieval import BM25Index
-from data_rag_agent.retrieval.bm25 import tokenize
+from hermi_rag.models import Chunk, SearchFilters
+from hermi_rag.retrieval import BM25Index
+from hermi_rag.retrieval.bm25 import tokenize
 
 
 def make_chunk(chunk_id: str, text: str, tags: tuple[str, ...] = ()) -> Chunk:

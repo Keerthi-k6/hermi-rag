@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from data_rag_agent.sql import SCHEMA_PROMPT, DuckDBExecutor
-from data_rag_agent.sql.generate import build_database, generate_retail_data
+from hermi_rag.sql import SCHEMA_PROMPT, DuckDBExecutor
+from hermi_rag.sql.generate import build_database, generate_retail_data
 
 pytestmark = pytest.mark.app
 

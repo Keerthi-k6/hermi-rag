@@ -31,7 +31,7 @@ class Recorder:
         self.usage = Usage()
         self.trace_id = uuid.uuid4().hex
         self._started = time.perf_counter()
-        self._tracer = trace.get_tracer("data_rag_agent")
+        self._tracer = trace.get_tracer("hermi_rag")
 
     @property
     def elapsed_ms(self) -> float:

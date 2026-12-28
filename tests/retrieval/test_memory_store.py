@@ -1,7 +1,7 @@
 import pytest
 
-from data_rag_agent.models import Chunk, SearchFilters
-from data_rag_agent.retrieval import MemoryVectorStore
+from hermi_rag.models import Chunk, SearchFilters
+from hermi_rag.retrieval import MemoryVectorStore
 
 
 def make_chunk(doc_id: str, tag: str) -> Chunk:

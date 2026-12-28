@@ -11,7 +11,7 @@ already in the local public caches, with thin adapters around the missing ones.
 
 ## D2. One Python package at the repo root
 
-`src/data_rag_agent` with a single `pyproject.toml`. There is one deployable backend, so a workspace adds nothing.
+`src/hermi_rag` with a single `pyproject.toml`. There is one deployable backend, so a workspace adds nothing.
 
 ## D3. BM25 is implemented in the repo
 

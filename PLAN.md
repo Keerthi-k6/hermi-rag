@@ -6,13 +6,13 @@ A hybrid RAG and multi-agent assistant over technical docs and synthetic retail 
 
 | Area | Paths | Owner |
 |---|---|---|
-| Contracts, config | `src/data_rag_agent/{models,ports,config}.py` | integrator |
-| Retrieval | `src/data_rag_agent/retrieval/`, `tests/retrieval/` | retrieval |
-| SQL | `src/data_rag_agent/sql/`, `tests/sql/` | sql |
+| Contracts, config | `src/hermi_rag/{models,ports,config}.py` | integrator |
+| Retrieval | `src/hermi_rag/retrieval/`, `tests/retrieval/` | retrieval |
+| SQL | `src/hermi_rag/sql/`, `tests/sql/` | sql |
 | Corpus and golden set | `data/docs/`, `evals/golden/`, `tests/data/` | data |
 | Frontend | `frontend/` | frontend |
-| Agent, LLM, observability, API | `src/data_rag_agent/{agent,llm,observability,api}/`, matching tests | integrator |
-| Eval runner, packaging, docs | `src/data_rag_agent/evals/`, root files | integrator |
+| Agent, LLM, observability, API | `src/hermi_rag/{agent,llm,observability,api}/`, matching tests | integrator |
+| Eval runner, packaging, docs | `src/hermi_rag/evals/`, root files | integrator |
 
 `models.py` and `ports.py` are the interface between areas. Only the integrator edits them.
 

@@ -2,7 +2,7 @@ import asyncio
 import json
 from typing import Any
 
-from data_rag_agent.api.sse import ERROR_MESSAGE, format_event, stream
+from hermi_rag.api.sse import ERROR_MESSAGE, format_event, stream
 
 
 def parse(frame: str) -> tuple[str, Any]:

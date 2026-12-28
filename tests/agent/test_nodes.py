@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from data_rag_agent.agent.nodes import (
+from hermi_rag.agent.nodes import (
     Nodes,
     Run,
     State,
@@ -16,9 +16,9 @@ from data_rag_agent.agent.nodes import (
     next_after_synthesize,
     parse_route,
 )
-from data_rag_agent.agent.prompts import CANNOT_ANSWER, INSUFFICIENT
-from data_rag_agent.models import ChatRequest, Route, SqlResult
-from data_rag_agent.observability.recorder import Recorder
+from hermi_rag.agent.prompts import CANNOT_ANSWER, INSUFFICIENT
+from hermi_rag.models import ChatRequest, Route, SqlResult
+from hermi_rag.observability.recorder import Recorder
 
 FACT = "Raft elects one leader per term."
 CITED = "Raft elects one leader per term [D1]."

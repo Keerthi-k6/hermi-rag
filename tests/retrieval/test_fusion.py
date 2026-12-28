@@ -1,6 +1,6 @@
 import pytest
 
-from data_rag_agent.retrieval import reciprocal_rank_fusion
+from hermi_rag.retrieval import reciprocal_rank_fusion
 
 
 def test_hand_computed_scores() -> None:

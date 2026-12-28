@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlglot
 from sqlglot import exp
 
-from data_rag_agent.sql.schema import DDL, REVENUE_EXPRESSION, SCHEMA_PROMPT, TABLES
+from hermi_rag.sql.schema import DDL, REVENUE_EXPRESSION, SCHEMA_PROMPT, TABLES
 
 
 def test_prompt_lists_every_table_column_and_value() -> None:

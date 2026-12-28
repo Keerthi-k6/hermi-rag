@@ -63,7 +63,7 @@ templates. Two metrics were redefined during the build; see D12 and D13.
 ## Run it
 
 ```sh
-cd ~/oss/data-rag-agent
+cd ~/oss/hermi-rag
 make web
 make dev-api   # then open http://localhost:8000
 ```

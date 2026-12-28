@@ -4,9 +4,9 @@ from collections.abc import Sequence
 
 import pytest
 
-from data_rag_agent.models import Chunk, RetrievalMode, SearchFilters
-from data_rag_agent.ports import Embedder, Reranker, Retriever, VectorStore
-from data_rag_agent.retrieval import (
+from hermi_rag.models import Chunk, RetrievalMode, SearchFilters
+from hermi_rag.ports import Embedder, Reranker, Retriever, VectorStore
+from hermi_rag.retrieval import (
     BM25Index,
     HybridRetriever,
     MemoryVectorStore,

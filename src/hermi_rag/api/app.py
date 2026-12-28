@@ -1,4 +1,4 @@
-"""HTTP API. Run with `uvicorn --factory data_rag_agent.api.app:create_app`."""
+"""HTTP API. Run with `uvicorn --factory hermi_rag.api.app:create_app`."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def create_app(settings: Settings | None = None, build: Build = build_components
             await ready.pop("components").aclose()
 
     # The API docs page loads scripts from a CDN, which the content security policy blocks.
-    app = FastAPI(title="Data RAG Agent", lifespan=lifespan, docs_url=None, redoc_url=None)
+    app = FastAPI(title="Hermi", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

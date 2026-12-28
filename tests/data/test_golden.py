@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlglot import exp
 from sqlglot.optimizer.qualify import qualify
 
-from data_rag_agent.sql.schema import TABLES
+from hermi_rag.sql.schema import TABLES
 
 ROOT = Path(__file__).resolve().parents[2]
 GOLDEN_DIR = ROOT / "evals" / "golden"

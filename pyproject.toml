@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "data-rag-agent"
+name = "hermi-rag"
 version = "0.1.0"
 description = "Hybrid RAG and multi-agent assistant over technical docs and synthetic retail SQL data"
 readme = "README.md"
@@ -42,7 +42,7 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/data_rag_agent"]
+packages = ["src/hermi_rag"]
 
 [[tool.uv.index]]
 name = "pypi"

@@ -22,7 +22,7 @@ export function App() {
   return (
     <div className="app">
       <header className="masthead">
-        <h1 className="masthead__name">Data RAG Agent</h1>
+        <h1 className="masthead__name">Hermi</h1>
         <nav className="masthead__nav" aria-label="Main">
           <a href="#/" aria-current={page === "chat" ? "page" : undefined}>
             Chat

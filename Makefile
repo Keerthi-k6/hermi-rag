@@ -19,7 +19,7 @@ lock:
 	uv lock
 
 dev-api:
-	uv run --extra app uvicorn --factory data_rag_agent.api.app:create_app --reload --port 8000
+	uv run --extra app uvicorn --factory hermi_rag.api.app:create_app --reload --port 8000
 
 dev-web:
 	cd frontend && npm run dev
@@ -40,7 +40,7 @@ web:
 	cd frontend && npm run build
 
 evals:
-	uv run --extra app python -m data_rag_agent.evals.runner
+	uv run --extra app python -m hermi_rag.evals.runner
 
 check: lint typecheck test web
 

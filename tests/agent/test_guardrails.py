@@ -1,7 +1,7 @@
 import pytest
 
-from data_rag_agent.agent.guardrails import grounding_problems, screen_question
-from data_rag_agent.text import split_marker_groups
+from hermi_rag.agent.guardrails import grounding_problems, screen_question
+from hermi_rag.text import split_marker_groups
 
 DOC = {"D1": "Kafka consumers commit offsets after processing to get at-least-once delivery."}
 SQL = {"S1": "category | revenue\nHome | 1234.567\nToys | 88"}

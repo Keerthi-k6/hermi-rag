@@ -3,7 +3,7 @@
 Every name, price and order is invented by a seeded random generator. Nothing here describes real people,
 products or sales. The same seed always gives the same rows.
 
-Build the database file with `python -m data_rag_agent.sql.generate <path>.duckdb`.
+Build the database file with `python -m hermi_rag.sql.generate <path>.duckdb`.
 """
 
 from __future__ import annotations
